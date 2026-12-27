@@ -1,6 +1,6 @@
 # ADR 003: Gemini 2.5 Flash with Flash-Lite fallback
 
-Status: accepted (draft)
+Status: accepted; model names superseded by ADR 006
 
 ## Context
 Free-tier quota is low and models can rate-limit or fail.

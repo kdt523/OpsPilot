@@ -1,0 +1,35 @@
+# api and migration Job: no Kubernetes permissions and no token.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: opspilot-app
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: opspilot-worker
+---
+# Read-only. The write Role in the demo namespace arrives with the executor (Phase 4).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: opspilot-read
+rules:
+  - apiGroups: [""]
+    resources: [pods, pods/log, events, services, endpoints, nodes, namespaces]
+    verbs: [get, list, watch]
+  - apiGroups: [apps]
+    resources: [deployments, replicasets]
+    verbs: [get, list, watch]
+  - apiGroups: [events.k8s.io]
+    resources: [events]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: opspilot-read
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: opspilot-read }
+subjects:
+  - { kind: ServiceAccount, name: opspilot-worker, namespace: {{ .Release.Namespace }} }

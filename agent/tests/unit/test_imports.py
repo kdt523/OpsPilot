@@ -18,4 +18,4 @@ def test_settings_defaults() -> None:
 
     s = Settings()
     assert s.target_namespace_list == ["demo"]
-    assert s.llm_primary_model == "gemini-2.5-flash"
+    assert s.llm_primary_model == "gemini-3.6-flash"

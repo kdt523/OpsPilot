@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: opspilot-worker
+  labels: { app: opspilot-worker, part-of: opspilot }
+spec:
+  replicas: {{ .Values.worker.replicas }}
+  selector:
+    matchLabels: { app: opspilot-worker }
+  template:
+    metadata:
+      labels: { app: opspilot-worker, part-of: opspilot }
+      {{- include "opspilot.podAnnotations" . | nindent 6 }}
+    spec:
+      serviceAccountName: opspilot-worker
+      # The worker drains in-flight investigations for up to 25 s.
+      terminationGracePeriodSeconds: 30
+      {{- include "opspilot.podSecurity" . | nindent 6 }}
+      containers:
+        - name: worker
+          image: {{ include "opspilot.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: [python, -m, app.main_worker]
+          ports: [{ name: metrics, containerPort: 9000 }]
+          {{- include "opspilot.env" . | nindent 10 }}
+          readinessProbe:
+            httpGet: { path: /healthz, port: metrics }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /healthz, port: metrics }
+            initialDelaySeconds: 30
+            periodSeconds: 15
+          resources: {{- toYaml .Values.resources.worker | nindent 12 }}
+          {{- include "opspilot.containerSecurity" . | nindent 10 }}
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: {} }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: opspilot-worker
+  labels: { app: opspilot-worker, part-of: opspilot }
+spec:
+  clusterIP: None
+  selector: { app: opspilot-worker }
+  ports: [{ name: metrics, port: 9000, targetPort: metrics }]

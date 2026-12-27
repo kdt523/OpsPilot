@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: opspilot-api
+  labels: { app: opspilot-api, part-of: opspilot }
+spec:
+  replicas: {{ .Values.api.replicas }}
+  selector:
+    matchLabels: { app: opspilot-api }
+  template:
+    metadata:
+      labels: { app: opspilot-api, part-of: opspilot }
+      {{- include "opspilot.podAnnotations" . | nindent 6 }}
+    spec:
+      serviceAccountName: opspilot-app
+      {{- include "opspilot.podSecurity" . | nindent 6 }}
+      containers:
+        - name: api
+          image: {{ include "opspilot.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports: [{ name: http, containerPort: 8000 }]
+          {{- include "opspilot.env" . | nindent 10 }}
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 5
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 3
+          resources: {{- toYaml .Values.resources.api | nindent 12 }}
+          {{- include "opspilot.containerSecurity" . | nindent 10 }}
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: {} }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: opspilot-api
+  labels: { app: opspilot-api, part-of: opspilot }
+spec:
+  selector: { app: opspilot-api }
+  ports: [{ name: http, port: 8000, targetPort: http }]
+{{- if .Values.ingress.enabled }}
+---
+# Only /api is exposed. The webhook, /metrics and probes stay inside the cluster.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: opspilot
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  rules:
+    - {{- with .Values.ingress.host }}
+      host: {{ . }}
+      {{- end }}
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend: { service: { name: opspilot-api, port: { name: http } } }
+{{- end }}

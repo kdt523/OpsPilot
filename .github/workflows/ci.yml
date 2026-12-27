@@ -51,3 +51,5 @@ jobs:
       - uses: azure/setup-helm@v4
       - run: helm lint deploy/helm/demo-shop
       - run: helm template demo deploy/helm/demo-shop > /dev/null
+      - run: helm lint deploy/helm/opspilot -f deploy/helm/opspilot/values-local.yaml
+      - run: helm template opspilot deploy/helm/opspilot -f deploy/helm/opspilot/values-local.yaml > /dev/null

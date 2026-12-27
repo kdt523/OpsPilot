@@ -29,6 +29,7 @@ packages = ["app"]
 asyncio_mode = "auto"
 testpaths = ["tests"]
 markers = ["integration: needs Docker (testcontainers)"]
+filterwarnings = ["ignore::DeprecationWarning:google.genai"]
 
 [tool.ruff]
 line-length = 100
@@ -37,8 +38,15 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "ASYNC"]
 
+[tool.ruff.lint.per-file-ignores]
+"app/db/migrations/versions/*" = ["E501"]  # DDL is copied verbatim from DATA_MODEL
+
 [tool.mypy]
 python_version = "3.12"
 strict = true
 files = ["app"]
 plugins = []
+
+[[tool.mypy.overrides]]
+module = ["kubernetes.*"]  # ships no type information
+ignore_missing_imports = true

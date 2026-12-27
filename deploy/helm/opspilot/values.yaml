@@ -1,0 +1,54 @@
+image:
+  registry: ghcr.io/kdt523
+  tag: dev
+  pullPolicy: IfNotPresent
+
+# Restart api and worker on every `helm upgrade`. For local use, where the image tag stays `dev`
+# and `make secrets` changes a Secret the pods have already read.
+restartOnUpgrade: false
+
+# Serves /api/docs and allows the Vite dev origin.
+devMode: false
+
+targetNamespaces: demo
+
+# Unset values fall back to the opspilot-secrets Secret (local .env), then to app/config.py.
+llm:
+  primaryModel: ""
+  fallbackModel: ""
+  rpm: ""
+  dailyCap: ""
+
+ingress:
+  enabled: true
+  className: traefik
+  host: ""
+
+api:
+  replicas: 1
+worker:
+  replicas: 1
+
+postgres:
+  image: pgvector/pgvector:pg16
+  storage: 2Gi
+redis:
+  image: redis:7-alpine
+
+# SPEC 4.3 memory budget
+resources:
+  api:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 384Mi }
+  worker:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { cpu: "1", memory: 768Mi }
+  migrate:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 384Mi }
+  postgres:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 512Mi }
+  redis:
+    requests: { cpu: 20m, memory: 16Mi }
+    limits: { cpu: 200m, memory: 128Mi }

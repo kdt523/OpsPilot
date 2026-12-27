@@ -8,11 +8,15 @@ spec:
   groups:
     - name: opspilot-demo
       rules:
+        # A failing pull alternates between ErrImagePull and ImagePullBackOff. Both are reported as
+        # ImagePullBackOff, or every flip would restart the 1m timer and create a second incident.
         - alert: PodNotHealthy
           expr: >-
             label_replace(
               max by (namespace, pod, container, reason) (
-                kube_pod_container_status_waiting_reason{namespace="demo", reason=~"CrashLoopBackOff|ImagePullBackOff|ErrImagePull|CreateContainerConfigError"}
+                label_replace(
+                  kube_pod_container_status_waiting_reason{namespace="demo", reason=~"CrashLoopBackOff|ImagePullBackOff|ErrImagePull|CreateContainerConfigError"},
+                  "reason", "ImagePullBackOff", "reason", "ErrImagePull")
               ) == 1,
               "deployment", "$1", "pod", "^(.*)-[a-z0-9]+-[a-z0-9]+$")
           for: 1m

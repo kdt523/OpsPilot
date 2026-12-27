@@ -18,13 +18,16 @@ class Settings(BaseSettings):
     redis_url: str = "redis://redis:6379/0"
 
     gemini_api_key: str = ""
-    llm_primary_model: str = "gemini-2.5-flash"
-    llm_fallback_model: str = "gemini-2.5-flash-lite"
-    llm_rpm: int = 8
+    # SPEC pinned the 2.5 models; gemini-2.5-flash was retired 2026-12-01 (docs/adr/006).
+    llm_primary_model: str = "gemini-3.6-flash"
+    llm_fallback_model: str = "gemini-3.5-flash-lite"
+    llm_rpm: int = 5  # free tier of gemini-3.6-flash
     llm_daily_cap: int = 200
-    llm_thinking_budget: int = 1024
-    llm_temperature: float = 0.2
+    llm_thinking_level: Literal["minimal", "low", "medium", "high"] = "low"  # Gemini 3+
+    llm_thinking_budget: int = 1024  # Gemini 2.5 only
+    llm_temperature: float = 0.2  # Gemini 2.5 only
     llm_mode: Literal["live", "record", "replay"] = "live"
+    llm_cassette: str = "tests/cassettes/default.json"  # used by record/replay
 
     max_steps: int = 12
     max_tokens: int = 60000
@@ -45,6 +48,7 @@ class Settings(BaseSettings):
     auto_approve: bool = False
     verify_seconds: int = 180
     public_url: str = "http://localhost:8080"
+    dev_mode: bool = False  # serves /api/docs and allows the Vite dev origin
 
     @property
     def target_namespace_list(self) -> list[str]:

@@ -1,8 +1,9 @@
 # OpsPilot
 
-AI incident-response agent for Kubernetes: alert in, diagnosis + policy-gated remediation out.
+AI incident-response agents for Kubernetes: alert in, diagnosis + policy-gated remediation out.
 
-> Status: Phase 0 (scaffold). See `SPEC.md` §14 for the phase plan.
+> Status: Phase 2 (agent core). Alerts are investigated and diagnosed; remediation, Slack and GitHub
+> arrive in Phase 4. See `SPEC.md` §14 for the phase plan.
 
 ## Windows + WSL2 setup
 
@@ -21,7 +22,7 @@ AI incident-response agent for Kubernetes: alert in, diagnosis + policy-gated re
 5. Clone into the WSL filesystem (`~/code/opspilot`), never `/mnt/c`.
 6. Run Claude Code inside WSL from the repo root.
 
-## Quickstart (Phase 0)
+## Quickstart
 
 ```bash
 make tools-check
@@ -43,3 +44,35 @@ or `GRAFANA_ADMIN_PASSWORD` from `.env`).
 
 Native Windows note: if `kubectl` cannot reach the cluster via `host.docker.internal`, run
 `kubectl config set-cluster k3d-opspilot --server=https://127.0.0.1:<port>` (port from `docker ps`).
+
+## Phase 2: agent core
+
+Put `OPSPILOT_GEMINI_API_KEY` and `OPSPILOT_WEBHOOK_TOKEN` in `.env`, then:
+
+```bash
+make up                              # cluster, monitoring, images, secrets, demo shop, OpsPilot
+make chaos SCENARIO=bad-image-tag    # incident appears within ~2 min
+make logs                            # follow the investigation
+curl -s localhost:8080/api/incidents | jq '.items[0]'
+make reset
+```
+
+Gemini's free tier allows about 20 `gemini-3.6-flash` requests a day, roughly four investigations;
+after that the fallback model answers. One fault can open several incidents, because `PodNotHealthy` and `DeploymentReplicasUnavailable` are
+separate alerts. After `make reset`, wait about two minutes before the next scenario; otherwise a late
+alert from the first fault is investigated against the second one.
+
+API docs: http://localhost:8080/api/docs. The full trace of the newest incident:
+
+```bash
+kubectl -n opspilot exec -i postgres-0 -- psql -U opspilot opspilot <<'SQL'
+SELECT status, category, confidence, root_cause, escalation_reason, total_llm_calls, total_tokens
+FROM incidents ORDER BY received_at DESC LIMIT 1;
+SELECT step_no, kind, tool, ok, latency_ms, left(result_excerpt, 100) AS result
+FROM agent_steps
+WHERE incident_id = (SELECT id FROM incidents ORDER BY received_at DESC LIMIT 1)
+ORDER BY step_no;
+SQL
+```
+
+`make test` needs Docker: the integration tests start Postgres and Redis containers.

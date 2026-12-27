@@ -4,12 +4,15 @@ SHELL := /bin/bash
 
 CLUSTER ?= opspilot
 SHOP_IMAGE ?= ghcr.io/kdt523/opspilot-demo-shop
+AGENT_IMAGE ?= ghcr.io/kdt523/opspilot-api
+# Every target that touches a cluster checks this first (see `context`).
+KUBE_CONTEXT ?= k3d-$(CLUSTER)
 
 define stub
 	@echo "[stub] $(1): implemented in Phase $(2)"
 endef
 
-.PHONY: help tools-check cluster-up cluster-down monitoring images secrets demo-shop opspilot up down \
+.PHONY: help context tools-check cluster-up cluster-down monitoring images secrets demo-shop opspilot up down \
         chaos reset eval eval-smoke test test-python test-go test-dashboard logs port-forward
 
 help: ## List targets
@@ -24,6 +27,13 @@ tools-check: ## Verify required tools are installed
 	docker info >/dev/null 2>&1 && echo "  ok       docker daemon" || { echo "  MISSING  docker daemon running"; ok=0; }; \
 	[ $$ok -eq 1 ] || { echo "tools-check failed (see README section 'Windows + WSL2 setup')"; exit 1; }
 
+# kubectl and helm use the current context, which may belong to another project.
+context:
+	@current=$$(kubectl config current-context 2>/dev/null || true); \
+	[ "$$current" = "$(KUBE_CONTEXT)" ] || { \
+	  echo "current kubectl context is '$$current', expected '$(KUBE_CONTEXT)'"; \
+	  echo "run: kubectl config use-context $(KUBE_CONTEXT)   (or 'make cluster-up' first)"; exit 1; }
+
 cluster-up: ## Create the k3d cluster (idempotent)
 	@if k3d cluster list $(CLUSTER) >/dev/null 2>&1; then echo "cluster $(CLUSTER) already exists"; \
 	else k3d cluster create $(CLUSTER) --servers 1 --agents 0 -p "8080:80@loadbalancer" \
@@ -32,7 +42,7 @@ cluster-up: ## Create the k3d cluster (idempotent)
 cluster-down: ## Delete the k3d cluster
 	k3d cluster delete $(CLUSTER)
 
-monitoring: ## Install kube-prometheus-stack + alert rules
+monitoring: context ## Install kube-prometheus-stack + alert rules
 	helm repo add prometheus-community https://prometheus-community.github.io/helm-charts --force-update >/dev/null
 	helm repo update >/dev/null
 	bash deploy/monitoring/ensure-secrets.sh
@@ -40,31 +50,33 @@ monitoring: ## Install kube-prometheus-stack + alert rules
 	  -n monitoring --create-namespace -f deploy/monitoring/values-local.yaml --wait --timeout 10m
 	kubectl apply -f deploy/monitoring/alert-rules.yaml
 
-images: ## Build images and import into k3d (demo-shop now; agent in Phase 2)
+images: ## Build images and import into k3d
+	docker build -t $(AGENT_IMAGE):dev agent
 	docker build -t $(SHOP_IMAGE):v1 demo-shop
 	docker build -t $(SHOP_IMAGE):v2-bug --build-arg FAIL_RATE_DEFAULT=0.3 demo-shop
-	k3d image import $(SHOP_IMAGE):v1 $(SHOP_IMAGE):v2-bug -c $(CLUSTER)
+	k3d image import $(AGENT_IMAGE):dev $(SHOP_IMAGE):v1 $(SHOP_IMAGE):v2-bug -c $(CLUSTER)
 
-secrets: ## Create K8s Secrets from .env (Phase 2)
-	$(call stub,secrets,2)
+secrets: context ## Create K8s Secrets from .env
+	bash deploy/k3d/create-secrets.sh
 
-demo-shop: ## Helm install demo-shop baseline
+demo-shop: context ## Helm install demo-shop baseline
 	kubectl create namespace demo --dry-run=client -o yaml | kubectl apply -f -
 	helm upgrade --install demo-shop deploy/helm/demo-shop -n demo --wait --timeout 5m
 
-opspilot: ## Helm install OpsPilot (Phase 2)
-	$(call stub,opspilot,2)
+opspilot: context ## Helm install OpsPilot
+	helm upgrade --install opspilot deploy/helm/opspilot -n opspilot --create-namespace \
+	  -f deploy/helm/opspilot/values-local.yaml --wait --timeout 5m
 
 up: cluster-up monitoring images secrets demo-shop opspilot ## Whole local stack
 
 down: cluster-down
 
-chaos: ## make chaos SCENARIO=<id>
+chaos: context ## make chaos SCENARIO=<id>
 	@test -n "$(SCENARIO)" || { echo "usage: make chaos SCENARIO=<id>  (list: cd agent && uv run python ../chaos/inject.py --list)"; exit 2; }
 	cd agent && uv run python ../chaos/inject.py $(SCENARIO)
 
 # --force replaces resources so out-of-band chaos edits are reverted (a plain helm patch ignores drift)
-reset: ## Reset demo-shop to baseline
+reset: context ## Reset demo-shop to baseline
 	helm upgrade --install demo-shop deploy/helm/demo-shop -n demo --reset-values --force-replace --server-side=false --wait --timeout 5m
 
 eval: ## Full eval (Phase 5)
@@ -85,10 +97,10 @@ test-go:
 test-dashboard:
 	cd dashboard && npm ci --silent && npm run lint && npm run build
 
-logs: ## Tail api + worker logs (Phase 2)
-	$(call stub,logs,2)
+logs: context ## Tail api + worker logs
+	kubectl -n opspilot logs -f --prefix --tail=50 -l 'app in (opspilot-api,opspilot-worker)'
 
-port-forward: ## Prometheus 9090 / Alertmanager 9093 to localhost (debug)
+port-forward: context ## Prometheus 9090 / Alertmanager 9093 to localhost (debug)
 	@echo "Prometheus http://localhost:9090  Alertmanager http://localhost:9093 (Ctrl-C to stop)"
 	@kubectl -n monitoring port-forward svc/kube-prometheus-stack-prometheus 9090:9090 & \
 	kubectl -n monitoring port-forward svc/kube-prometheus-stack-alertmanager 9093:9093; kill %1

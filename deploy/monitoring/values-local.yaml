@@ -39,7 +39,9 @@ alertmanager:
       repeat_interval: 30m
       routes:
         - receiver: opspilot
-          matchers: ['namespace="demo"']
+          # Severity filter: kube-prometheus-stack's own info/none alerts (InfoInhibitor,
+          # CPUThrottlingHigh) are not incidents and would use up the daily LLM budget.
+          matchers: ['namespace="demo"', 'severity=~"warning|critical"']
     receivers:
       - name: "null"
       - name: opspilot

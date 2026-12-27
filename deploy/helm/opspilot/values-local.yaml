@@ -1,0 +1,6 @@
+# k3d: images are built locally and imported (`make images`), never pulled.
+image:
+  tag: dev
+  pullPolicy: Never
+restartOnUpgrade: true
+devMode: true
