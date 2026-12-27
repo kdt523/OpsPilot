@@ -122,7 +122,7 @@ function Run({ id }: { id: string }) {
                 <Verdict ok={row.fixed} />
               </Cell>
               <Cell>{row.llm_calls ?? '–'}</Cell>
-              <Cell>{row.notes ?? ''}</Cell>
+              <Cell>{words(row.notes ?? '')}</Cell>
             </tr>
           ))}
         </Table>

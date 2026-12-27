@@ -68,7 +68,8 @@ stateDiagram-v2
 3. **Diagnosis.** The model has to finish with a structured `submit_diagnosis`: category, root cause,
    evidence, confidence and proposed actions. Below the confidence threshold a human takes over.
 4. **Policy.** `actions/policy.yaml` classifies each action as `auto`, `approval` or `denied`. The first
-   matching rule wins, and no match means denied.
+   matching rule wins, and no match means denied. The target revision of a rollback is fixed here, so a
+   human approves a revision number and not "the previous one".
 5. **Approval.** In the dashboard or in Slack. It expires after 30 minutes.
 6. **Execution.** Restart, rollback or scale, as JSON patches that fail if the deployment has changed
    since the investigation.
@@ -101,7 +102,8 @@ exactly this trail.
 | Postgres or Redis is down | The webhook answers 503 and Alertmanager retries. |
 | Primary model is rate-limited or down | A circuit breaker switches to the fallback model. |
 | Daily LLM budget is used up | Incidents are escalated instead of waiting. |
-| Two alerts for one fault | Each action names the revision it was meant for; the second one does nothing. |
+| Two alerts for one fault | For five minutes after a restart or rollback, other incidents on that deployment only check whether it worked. An action also names the revision it was meant for and does nothing on another one. |
+| A rollback to the version that was just repaired | Refused. A revision whose rollback resolved an incident is never a target again. |
 
 ## Safety layers
 
