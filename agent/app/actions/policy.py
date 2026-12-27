@@ -87,14 +87,16 @@ def rollback_target(wanted: int | None, facts: Facts) -> int | None:
     """The revision a rollback would go to. Decided before the approval, so that a human approves
     a revision and not "whatever is previous by then".
 
-    Without a (still existing) wanted revision it is the newest one that was not rolled back from:
-    after a repair the *previous* revision is the broken one.
+    A wanted revision counts if it still exists and was not rolled back from. Otherwise it is the
+    newest such revision: after a repair the *previous* revision is the broken one.
     """
     current = facts.current_revision
     if wanted is not None and (
-        wanted in facts.older_revisions or current is None or not 0 < wanted < current
+        wanted in facts.older_revisions - facts.bad_revisions
+        or current is None
+        or not 0 < wanted < current
     ):
-        return wanted  # exists, or is invalid and will be denied
+        return wanted  # usable, or invalid and will be denied
     return max(facts.older_revisions - facts.bad_revisions, default=None)
 
 

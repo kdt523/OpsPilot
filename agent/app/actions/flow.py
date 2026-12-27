@@ -243,6 +243,7 @@ class Flow:
         """Ask the policy engine about one action and record the answer."""
         tool = proposed.tool
         args: dict[str, Any] = dict(proposed.tool_args())
+        wanted = args.get("to_revision")
         if tool is ActionTool.ROLLOUT_UNDO:
             target = rollback_target(args.pop("to_revision", None), facts)
             args |= {"to_revision": target} if target is not None else {}
@@ -252,6 +253,9 @@ class Flow:
             args = {CHECK_ONLY: True}
         else:
             decision = self._policy.evaluate(request, facts)
+            if wanted in facts.bad_revisions:
+                reason = f"revision {wanted} was proposed, but was rolled back before as broken"
+                decision = replace(decision, reason=f"{decision.reason}; {reason}")
         decided_by = None
         if decision.risk is Risk.DENIED:
             status = ActionStatus.BLOCKED

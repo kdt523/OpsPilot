@@ -365,11 +365,9 @@ async def test_late_alerts_do_not_undo_a_repair(sessions: Sessions) -> None:
     assert len(rig.executor.calls) == 1
 
     await age_actions(sessions, 10)
-    row, action = await handle({**UNDO, "to_revision": 6}, 7)  # later: 6 is still known to be bad
-    assert (row.status, action.status) == ("escalated", "blocked")
-    assert "rolled back before" in action.policy_reason
-    _, action = await handle(UNDO, 7)
+    _, action = await handle({**UNDO, "to_revision": 6}, 7)  # later: 6 is still known to be bad
     assert action.args["to_revision"] == 5 and len(rig.executor.calls) == 2
+    assert "revision 6 was proposed" in action.policy_reason
 
     await age_actions(sessions, 10)
     rig.cluster.created = utcnow()  # recreated: numbers started again, 6 is another revision now

@@ -94,7 +94,7 @@ def test_scaling_needs_explicit_bounds() -> None:
         (None, 4),  # 5 is the previous revision, but a rollback away from it fixed an incident
         (2, 2),
         (3, 4),  # no longer exists
-        (5, 5),  # asked for by number: the policy denies it and says why
+        (5, 4),  # known to be broken
         (0, 0),
         (9, 9),
     ],
