@@ -330,3 +330,17 @@ async def test_concurrent_steps_get_distinct_numbers(sessions: Sessions) -> None
 
     await asyncio.gather(*(write(i) for i in range(8)))
     assert [s.step_no for s in await steps(sessions, incident_id)] == list(range(1, 9))
+
+
+async def test_other_sites_cannot_decide(api: Any, sessions: Sessions) -> None:
+    """Browsers send basic auth along with cross-site requests, but those cannot be JSON without a
+    CORS preflight, which the api does not answer."""
+    url = f"/api/actions/{uuid.uuid4()}/decision"
+    body = b'{"decision": "approved"}'
+    for content_type in ("text/plain", "application/x-www-form-urlencoded", None):
+        headers = {"Content-Type": content_type} if content_type else {}
+        assert (await api.post(url, content=body, headers=headers)).status_code == 422
+    json_type = {"Content-Type": "application/json"}
+    assert (await api.post(url, content=body, headers=json_type)).status_code == 404
+    preflight = {"Origin": "https://evil.example", "Access-Control-Request-Method": "POST"}
+    assert "access-control-allow-origin" not in (await api.options(url, headers=preflight)).headers

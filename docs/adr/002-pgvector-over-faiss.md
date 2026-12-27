@@ -1,6 +1,6 @@
 # ADR 002: pgvector over FAISS
 
-Status: accepted (draft)
+Status: accepted
 
 ## Context
 Runbook RAG needs a vector store; we already run Postgres.

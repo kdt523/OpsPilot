@@ -1,0 +1,374 @@
+{
+  "71ef4b97eb10f7165c1b8364a9af97d41046e728c0e44914d3add8c3911cfb60": {
+    "answers": {
+      "parts": [
+        {
+          "text": "ALERT\n- name: PodNotHealthy  severity: critical  started: 2026-12-27T22:15:21Z (10s ago)\n- namespace: demo  deployment: orders  pod: orders-767955cf5f-4j5xw  service: -\n- summary: Container shop in orders-767955cf5f-4j5xw is CrashLoopBackOff\n- labels: container=shop, prometheus=monitoring/kube-prometheus-stack-prometheus, reason=CrashLoopBackOff\n\nRECENT ROLLOUTS of orders (newest first)\n- rev 14 at 2026-12-27T21:02:36Z (1h12m ago): images=ghcr.io/kdt523/opspilot-demo-shop:v1; changed=env removed DATABASE_URL\n- rev 13 at 2026-12-27T20:54:47Z (1h20m ago): images=ghcr.io/kdt523/opspilot-demo-shop:v1; changed=none\n- rev 12 at 2026-12-27T22:02:10Z (13m ago): images=ghcr.io/kdt523/opspilot-demo-shop:v2-bug; changed=none\n\nNOW: 2026-12-27T22:15:31Z\nInvestigate and call submit_diagnosis.\n"
+        }
+      ],
+      "role": "user"
+    },
+    "text": null,
+    "tool_calls": [
+      {
+        "id": "call_7719521380328538273",
+        "name": "get_pod_logs",
+        "args": {
+          "pod": "orders-767955cf5f-4j5xw",
+          "previous": true,
+          "tail": 50,
+          "container": "shop",
+          "namespace": "demo"
+        }
+      }
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "tokens_in": 2916,
+    "tokens_out": 54,
+    "tokens_thinking": 254,
+    "latency_ms": 1439,
+    "raw": {
+      "parts": [
+        {
+          "function_call": {
+            "id": "call_7719521380328538273",
+            "args": {
+              "pod": "orders-767955cf5f-4j5xw",
+              "previous": true,
+              "tail": 50,
+              "container": "shop",
+              "namespace": "demo"
+            },
+            "name": "get_pod_logs"
+          },
+          "thought_signature": "EsUFCsIFAVjVB3tWZRGZ58VpM8DrPmRs8dzDmtuaQ6Nfef19-f9WyI4dG1VpXmNCraTuk--F1K_ImUzhFIhyFty18Q29PnTToHbbRLoSPkxftA1atW1idG1aV3yGxNb6gkrgBtof4clk7pUwWovuffdZgAL7H8KDnZRs8j_Ls0zCDpeVzO6Bty9iQVP05XuWs6eG35yIBMPrp_-ArnK7FWIqKVOakhRKku6vRRHDdTFZlRATcXdyhs9i6lFkn0GIhXpTT6bQKofJvVSB3nuMauHbAM49GC_iMQSdP_5lAU5JfwVrM1SzXWxK8dObzsvaG8L7cuPrqiZN9yaB8zxRKUuOW-bj62h6XbKf_YG-oE96DJfScyVArfYubtGGrq8FUEgq9_YDG04-g0ZhQpNwfwJZ06C4KM7NzQPXOncTGNabAjzuzVfpdGF8McpXdZ9X0WfRgNpn6ZVPrMEDjnPawYlO6939sS8KKtEQUKvMzhUr5-MxPo511mU7HnEtolLvAkYRWwhyZ6WqJ-fB3ydYGc2_LSVe2MqwUeeUekRIgRdtyXnHMLT-OxqfOkzGBj3sK104UDCJtFQJ0jS2L4g1RNiC21dXg58c6TD_GcKM6X3vPQSUHf_eI2jQAqsX1QjyU9y2F4x5-4xg7Nj3_qE0r9p1hKFZRQnrITU4roM4YekGzmNnhSrX7YbCD8LCdr3-OTuercSg3CWn8j6ymla2YCR4083zlDt1hFTXOJxH5kriGdyXd56ye5l0Xjj9tGTM9FhI2igd0B8xvZZNniXdRn-wIpgJ8rX3Fxpw8oR1Kj3DZ6dR0rb_vnY6PKBb60ZzDmN1cnJJNbTGahUoTSHhEbnLh1epvDBwaBk_M68oJ5hINb2qx3H3so_DPfDpIdyItuyEdBCjzMMWzMQlSvCP17KXnErznW0eV1xPVi3wjN7zOxXduQ1qHw=="
+        }
+      ],
+      "role": "model"
+    }
+  },
+  "f0e4f8326ae734d6b43fa766b024002afee9ac8e73fbd21ae5a285daf5e1204f": {
+    "answers": {
+      "parts": [
+        {
+          "function_response": {
+            "id": "call_7719521380328538273",
+            "name": "get_pod_logs",
+            "response": {
+              "result": {
+                "ok": false,
+                "error": "logs of this container instance are gone; try previous=false"
+              }
+            }
+          }
+        }
+      ],
+      "role": "user"
+    },
+    "text": null,
+    "tool_calls": [
+      {
+        "id": "call_17658083024304009836",
+        "name": "get_pod_logs",
+        "args": {
+          "container": "shop",
+          "previous": false,
+          "tail": 50,
+          "namespace": "demo",
+          "pod": "orders-767955cf5f-4j5xw"
+        }
+      }
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "tokens_in": 3257,
+    "tokens_out": 54,
+    "tokens_thinking": 13,
+    "latency_ms": 973,
+    "raw": {
+      "parts": [
+        {
+          "function_call": {
+            "id": "call_17658083024304009836",
+            "args": {
+              "container": "shop",
+              "previous": false,
+              "tail": 50,
+              "namespace": "demo",
+              "pod": "orders-767955cf5f-4j5xw"
+            },
+            "name": "get_pod_logs"
+          },
+          "thought_signature": "EtoBCtcBAVjVB3vyBMmlhEP9h-JmvsOY_Zm_I5STQY3gKj5TwhtJO46GSrwADAwjVJmqJabp6T5g7tTDulDZuan_D_lCZs6VvBvUBlhpTB_NAg_48nQ7qWK_mwmHkDBnTaZJe0S6EX_3Ryp_Rej_tOD2ujXWGDfR_KT9LNkTxOLJIT1T5WWDo0osRwZVKKpc_PK748nWekrdvVG--Tthau7eQ4ASH-HJQANs3IUWbWnvoODXBgloTD8DEYuRtG8C0in4ZznhMcxPp-Zu01f1UlcDH5hLbXu96zNwrBo="
+        }
+      ],
+      "role": "model"
+    }
+  },
+  "497789fc96ede06d45b949987dacbc79ae8e584c7cac5c96cc561048d900b16d": {
+    "answers": {
+      "parts": [
+        {
+          "function_response": {
+            "id": "call_17658083024304009836",
+            "name": "get_pod_logs",
+            "response": {
+              "result": {
+                "ok": true,
+                "pod": "orders-767955cf5f-4j5xw",
+                "container": "shop",
+                "previous": false,
+                "line_count": 1,
+                "lines": [
+                  "2026-12-27 22:15:30,765 CRITICAL FATAL missing required config DATABASE_URL"
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "role": "user"
+    },
+    "text": null,
+    "tool_calls": [
+      {
+        "id": "call_682976541167880323",
+        "name": "get_rollout_history",
+        "args": {
+          "namespace": "demo",
+          "deployment": "orders"
+        }
+      }
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "tokens_in": 3415,
+    "tokens_out": 25,
+    "tokens_thinking": 293,
+    "latency_ms": 1340,
+    "raw": {
+      "parts": [
+        {
+          "function_call": {
+            "id": "call_682976541167880323",
+            "args": {
+              "namespace": "demo",
+              "deployment": "orders"
+            },
+            "name": "get_rollout_history"
+          },
+          "thought_signature": "EuwFCukFAVjVB3urkizECD9dDGbKvX0Bv8ouRJ4C1pHsUDycGOmTbpbWy4ZPhE1wfGhqk0masy63hAYyjlEy4XA6cI8y5jkJHt39tRBAGlmD4DJGe4omd2IfWEyuEfZrZBxZ-NSz4STmUYwCtrn48ddsUTgImloysiLDMUWYLinqM-HpG8mgL-Uy_gFtf0v2RqaSyYWjsRH4ViTsiL4HTj9BgFu56yTUwbOC1wPYTJtAhTu_AXmQMFRHngjwfG2bU3bx7FqIAqX9JgtLuXd4SokeVe9Tfg2u4oa69HWSsy_le7iwo8YP73DnZaTSgWBcjCMtJ-oxAHaiuCW74Nb_OWBurat77a6YzwIqMsrA485vpRL6qNTNsgu1OjzKv3Er65ajysPowr51zGhdEV2gUFnIxKi4mtEDlmnteaNMhYYLq11tfLA2HWAQrMhVDK0oWSl3gbT0hfAv5_xbIpVRUv9Yntk-70RnEEuOMQiyqU5koh8HJ6u8COkoS86IriWjCFZVe-YGc9SC-6K7c00vHf4OlN-Gjoo9DugQP7V5m0TqoeVPYPtPn7abIjx_aQVlQqiwQ4XAVeFgg2MCUYnrl3eNGlk5VHSDNyCbPAhCiZFQtRxr5QYzVr7k-as2RuXhSJFTSOP8Cxbx9HdGY5Wt_GDh_vUL9yd_bE8KPiIR4djzbN0ICXS_yAKNm3jIh7zB6GWaZ6G20DcQ5yx4ugoGNaLJbiqpVLX8vPUNJBLF4v6rCP4WWiavPGpR206KObqffBkVMx5h6n95mgDk6Ke_NFdK-QU77aA_zFWpzSEW8pASQ_6788Sf5Soe8BcFsBpX3QVYkfucu7KCfc6BxnZqe6yA2Lfvij9vGWqp9L5Ns1czRklWxeflv7lu5oFBtn1LvepoQ2-UHu3x7L_5-PUvE1wrE2vDPGPn8JVFpenbeTWHZq8gFKvftWSKwN0yAdXfpylfkq65LRb9m8f8FTXSmV5Oc46dyXmCetWNPoPYIw=="
+        }
+      ],
+      "role": "model"
+    }
+  },
+  "bd58ba9a61719df3f29b59c22b4dfb6bb49f6eb7628abab039406ecc077ab55f": {
+    "answers": {
+      "parts": [
+        {
+          "function_response": {
+            "id": "call_682976541167880323",
+            "name": "get_rollout_history",
+            "response": {
+              "result": {
+                "ok": true,
+                "deployment": "orders",
+                "current_revision": 14,
+                "revisions": [
+                  {
+                    "revision": 14,
+                    "created": "2026-12-27T21:02:36Z",
+                    "age": "1h12m",
+                    "images": [
+                      "ghcr.io/kdt523/opspilot-demo-shop:v1"
+                    ],
+                    "env_names_added": [],
+                    "env_names_removed": [
+                      "DATABASE_URL"
+                    ],
+                    "env_names_changed": [],
+                    "resources_changed": false,
+                    "probes_changed": false,
+                    "resources": {
+                      "shop": {
+                        "requests": {
+                          "cpu": "50m",
+                          "memory": "64Mi"
+                        },
+                        "limits": {
+                          "cpu": "500m",
+                          "memory": "256Mi"
+                        }
+                      }
+                    },
+                    "probes": {
+                      "shop": {
+                        "readiness": "httpGet /healthz :8000 period 5s",
+                        "liveness": "httpGet /healthz :8000 period 10s"
+                      }
+                    }
+                  },
+                  {
+                    "revision": 13,
+                    "created": "2026-12-27T20:54:47Z",
+                    "age": "1h20m",
+                    "images": [
+                      "ghcr.io/kdt523/opspilot-demo-shop:v1"
+                    ],
+                    "env_names_added": [],
+                    "env_names_removed": [],
+                    "env_names_changed": [],
+                    "resources_changed": false,
+                    "probes_changed": false,
+                    "resources": {
+                      "shop": {
+                        "requests": {
+                          "cpu": "50m",
+                          "memory": "64Mi"
+                        },
+                        "limits": {
+                          "cpu": "500m",
+                          "memory": "256Mi"
+                        }
+                      }
+                    },
+                    "probes": {
+                      "shop": {
+                        "readiness": "httpGet /healthz :8000 period 5s",
+                        "liveness": "httpGet /healthz :8000 period 10s"
+                      }
+                    }
+                  },
+                  {
+                    "revision": 12,
+                    "created": "2026-12-27T22:02:10Z",
+                    "age": "13m",
+                    "images": [
+                      "ghcr.io/kdt523/opspilot-demo-shop:v2-bug"
+                    ],
+                    "env_names_added": [],
+                    "env_names_removed": [],
+                    "env_names_changed": [],
+                    "resources_changed": false,
+                    "probes_changed": false,
+                    "resources": {
+                      "shop": {
+                        "requests": {
+                          "cpu": "50m",
+                          "memory": "64Mi"
+                        },
+                        "limits": {
+                          "cpu": "500m",
+                          "memory": "256Mi"
+                        }
+                      }
+                    },
+                    "probes": {
+                      "shop": {
+                        "readiness": "httpGet /healthz :8000 period 5s",
+                        "liveness": "httpGet /healthz :8000 period 10s"
+                      }
+                    }
+                  },
+                  {
+                    "revision": 10,
+                    "created": "2026-12-27T20:56:43Z",
+                    "age": "1h18m",
+                    "images": [
+                      "ghcr.io/kdt523/opspilot-demo-shop:does-not-exist"
+                    ],
+                    "env_names_added": [],
+                    "env_names_removed": [],
+                    "env_names_changed": [],
+                    "resources_changed": false,
+                    "probes_changed": false,
+                    "resources": {
+                      "shop": {
+                        "requests": {
+                          "cpu": "50m",
+                          "memory": "64Mi"
+                        },
+                        "limits": {
+                          "cpu": "500m",
+                          "memory": "256Mi"
+                        }
+                      }
+                    },
+                    "probes": {
+                      "shop": {
+                        "readiness": "httpGet /healthz :8000 period 5s",
+                        "liveness": "httpGet /healthz :8000 period 10s"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "role": "user"
+    },
+    "text": null,
+    "tool_calls": [
+      {
+        "id": "call_11485078708423208017",
+        "name": "submit_diagnosis",
+        "args": {
+          "category": "crashloop_config",
+          "confidence": 1,
+          "proposed_actions": [
+            {
+              "rationale": "Rollback to revision 13 which had the DATABASE_URL environment variable configured correctly.",
+              "tool": "rollout_undo",
+              "namespace": "demo",
+              "deployment": "orders",
+              "to_revision": 13
+            }
+          ],
+          "evidence": [
+            "2026-12-27 22:15:30,765 CRITICAL FATAL missing required config DATABASE_URL",
+            "env_names_removed: [DATABASE_URL] in revision 14"
+          ],
+          "root_cause": "The container shop is crashing due to a missing required environment variable DATABASE_URL which was removed in revision 14.",
+          "summary": "Container shop in orders deployment is in CrashLoopBackOff because revision 14 removed the required DATABASE_URL environment variable. Rolling back to revision 13 will restore the configuration."
+        }
+      }
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "tokens_in": 4528,
+    "tokens_out": 210,
+    "tokens_thinking": 116,
+    "latency_ms": 1532,
+    "raw": {
+      "parts": [
+        {
+          "function_call": {
+            "id": "call_11485078708423208017",
+            "args": {
+              "category": "crashloop_config",
+              "confidence": 1,
+              "proposed_actions": [
+                {
+                  "rationale": "Rollback to revision 13 which had the DATABASE_URL environment variable configured correctly.",
+                  "tool": "rollout_undo",
+                  "namespace": "demo",
+                  "deployment": "orders",
+                  "to_revision": 13
+                }
+              ],
+              "evidence": [
+                "2026-12-27 22:15:30,765 CRITICAL FATAL missing required config DATABASE_URL",
+                "env_names_removed: [DATABASE_URL] in revision 14"
+              ],
+              "root_cause": "The container shop is crashing due to a missing required environment variable DATABASE_URL which was removed in revision 14.",
+              "summary": "Container shop in orders deployment is in CrashLoopBackOff because revision 14 removed the required DATABASE_URL environment variable. Rolling back to revision 13 will restore the configuration."
+            },
+            "name": "submit_diagnosis"
+          },
+          "thought_signature": "EpYFCpMFAVjVB3vf30ZuSIB_5fIx_wXjVq04vaLpL2981Xia62F8EGkyLP-cjcrLkk2uhjHM0JpkfmftmM9ro7pZQLXStUNY1sAPrA9l8-5c48vWhsKUBclJFXc_nL4YVa-xM0CHWB0waRj3Aze7jP6BrO0pREEiCs2tS7zkFlICCINMoOIwoFtyDfNd6bhJs2v0wpfMFlg-WxfdGk-rrs09uPhlHOU332haraGiKtdCKKt5TUOH82s2QDXEKwcd6MvBq2GRq2Kx-r5n17Kcodz5C6Al7zkWei6FfEXh9V_pzmEjtxwkUcWY73XIUdEwQaouahC-9QqikaPXP-P-V3bqOeFGxTWjiJ3wktUBWA1K6nl-7FoT7JFAxbAbQuhC2JnJXXm1wJR_TXoHy07H0W9hLHPr9E8jYEVFcF52rcWlqvJelUUjYJ_bWNmSafKu71i6tCQZBFdX8NACjC9RgzTvtMp2xJs2uhlPuqIYzTQ8fC0e5P2mT1eTLq_VdYHZCPPExD18O2D6e8e47mngJMMxc64m9IbH9B-FRzT3bUZQ83p_alha7Fah2jS_NzQeWIydFYX3z_ZT9mwsTgJ9Y_5KVthvOB6ghKmy5l-vaV7gaXVNsVXj-V5FaJjAPaurCooGJeZwkHYb9jr5xBQcGgojk5GIMJPn9lLXo0aEEiXXEDWAt4HqjVgamTMaSRjyD8t7TqNJv4mSxFATZzs6LATCjUikOiBPqEQHSFkz3lQVLGNh5is4p4Hhr8WEf7jlZIhaTbLKFjRJNGIfCDn-pS0FsikrZqA-w_gNX03pU1enLA7GvVXt1lIgIPDDQtQfOtW0xy3rLwGwGfIxv4rwrG5evJb-ZCGyq6Yx-bU6oITAlqA2ujgzTMM="
+        }
+      ],
+      "role": "model"
+    }
+  }
+}

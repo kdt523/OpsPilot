@@ -1,0 +1,137 @@
+{
+  "1a35cc71c0001f769f2ae43da115ff5b964b5f41980c16e0cbe445932122094b": {
+    "answers": {
+      "parts": [
+        {
+          "text": "ALERT\n- name: PodNotHealthy  severity: critical  started: 2026-12-27T22:21:21Z (10s ago)\n- namespace: demo  deployment: orders  pod: orders-68f6c75c7b-w5jh5  service: -\n- summary: Container shop in orders-68f6c75c7b-w5jh5 is CrashLoopBackOff\n- labels: container=shop, prometheus=monitoring/kube-prometheus-stack-prometheus, reason=CrashLoopBackOff\n\nRECENT ROLLOUTS of orders (newest first)\n- rev 16 at 2026-12-27T22:19:44Z (1m ago): images=ghcr.io/kdt523/opspilot-demo-shop:v1; changed=env added STARTUP_LOG_MESSAGE; env removed DATABASE_URL\n- rev 15 at 2026-12-27T20:54:47Z (1h26m ago): images=ghcr.io/kdt523/opspilot-demo-shop:v1; changed=env added DATABASE_URL\n- rev 14 at 2026-12-27T21:02:36Z (1h18m ago): images=ghcr.io/kdt523/opspilot-demo-shop:v1; changed=env removed DATABASE_URL\n\nNOW: 2026-12-27T22:21:31Z\nInvestigate and call submit_diagnosis.\n"
+        }
+      ],
+      "role": "user"
+    },
+    "text": null,
+    "tool_calls": [
+      {
+        "id": "call_12328547344075640273",
+        "name": "get_pod_logs",
+        "args": {
+          "container": "shop",
+          "namespace": "demo",
+          "tail": 50,
+          "previous": true,
+          "pod": "orders-68f6c75c7b-w5jh5"
+        }
+      }
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "tokens_in": 2932,
+    "tokens_out": 55,
+    "tokens_thinking": 114,
+    "latency_ms": 1338,
+    "raw": {
+      "parts": [
+        {
+          "function_call": {
+            "id": "call_12328547344075640273",
+            "args": {
+              "container": "shop",
+              "namespace": "demo",
+              "tail": 50,
+              "previous": true,
+              "pod": "orders-68f6c75c7b-w5jh5"
+            },
+            "name": "get_pod_logs"
+          },
+          "thought_signature": "EtkDCtYDAVjVB3snQxKjwUDMIPFZSHu-Dm9S_eS4ZeJXUtOll1a7AV5RInabSpfQF8UcR111FBPM1tHftCeIJPeRlSNeaMrYm1qd-8cXzP-wsDTKfncuq2RRT4jUbXq2CxU-0ewSERP3mAdhJE6RdARrKUcnNjIckI9Ku4ga7pPUv5oWKvQZ7qMQIG7aC3hsN5FXq9KdTYrIXzAI7V8Sk7Y_EwDsmPXiygH-thaj46qskJchlclD2rx_yx1QFqCjCve_QYavdZzASKkQuP5z-t6Z-jnuFTdE1TlHXC1NUPtRcjL2A49ASADM7P-eWVcQdbdTZ6GruVmw2KyZKkU32V_1VS93D94LEQvcU7K7Sto4bmettp8Z754y9ll0v9wGvkJSsjzIJvk2IXR2vF2BclENp7qzs5i_qKM1UJPQIOWaWigsnWPOsUD5E-aMAhKO_XKsL4lr6FRDbVEEk4xomWr9PyKf7DvUfxJHHo9VkFs6ie9M5SGuxE0cyjgLtPdTGifhQ2E_Id75-zvQlv6DG656iiK2cNASvI4UzjTp25MQQaTfxNjy5QZuszThti6YraNCXPZ0cmFG20iwAuRRFG0tceizPNeTRfakc6a0tTzXOu6kWlCZ9N-_77c="
+        }
+      ],
+      "role": "model"
+    }
+  },
+  "e9b7e2b8688dfc2fa1a3930281dbf365bb57b1ab02fe1e1fdef2804e8ccf7593": {
+    "answers": {
+      "parts": [
+        {
+          "function_response": {
+            "id": "call_12328547344075640273",
+            "name": "get_pod_logs",
+            "response": {
+              "result": {
+                "ok": true,
+                "pod": "orders-68f6c75c7b-w5jh5",
+                "container": "shop",
+                "previous": true,
+                "line_count": 1,
+                "lines": [
+                  "2026-12-27 22:20:37,905 CRITICAL FATAL missing required config DATABASE_URL"
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "role": "user"
+    },
+    "text": null,
+    "tool_calls": [
+      {
+        "id": "call_3683654563307366884",
+        "name": "submit_diagnosis",
+        "args": {
+          "category": "crashloop_config",
+          "proposed_actions": [
+            {
+              "deployment": "orders",
+              "namespace": "demo",
+              "tool": "rollout_undo",
+              "to_revision": 15,
+              "rationale": "Rollback to revision 15 which still contained the required DATABASE_URL environment variable."
+            }
+          ],
+          "summary": "The orders deployment in namespace demo entered a CrashLoopBackOff state after revision 16 removed the required DATABASE_URL environment variable. Rolling back to revision 15 will restore the configuration.",
+          "evidence": [
+            "2026-12-27 22:20:37,905 CRITICAL FATAL missing required config DATABASE_URL",
+            "rev 16 at 2026-12-27T22:19:44Z (1m ago): images=ghcr.io/kdt523/opspilot-demo-shop:v1; changed=env added STARTUP_LOG_MESSAGE; env removed DATABASE_URL"
+          ],
+          "root_cause": "Revision 16 removed the required DATABASE_URL environment variable, leading to a container crash on startup.",
+          "confidence": 1
+        }
+      }
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "tokens_in": 3193,
+    "tokens_out": 264,
+    "tokens_thinking": 205,
+    "latency_ms": 1981,
+    "raw": {
+      "parts": [
+        {
+          "function_call": {
+            "id": "call_3683654563307366884",
+            "args": {
+              "category": "crashloop_config",
+              "proposed_actions": [
+                {
+                  "deployment": "orders",
+                  "namespace": "demo",
+                  "tool": "rollout_undo",
+                  "to_revision": 15,
+                  "rationale": "Rollback to revision 15 which still contained the required DATABASE_URL environment variable."
+                }
+              ],
+              "summary": "The orders deployment in namespace demo entered a CrashLoopBackOff state after revision 16 removed the required DATABASE_URL environment variable. Rolling back to revision 15 will restore the configuration.",
+              "evidence": [
+                "2026-12-27 22:20:37,905 CRITICAL FATAL missing required config DATABASE_URL",
+                "rev 16 at 2026-12-27T22:19:44Z (1m ago): images=ghcr.io/kdt523/opspilot-demo-shop:v1; changed=env added STARTUP_LOG_MESSAGE; env removed DATABASE_URL"
+              ],
+              "root_cause": "Revision 16 removed the required DATABASE_URL environment variable, leading to a container crash on startup.",
+              "confidence": 1
+            },
+            "name": "submit_diagnosis"
+          },
+          "thought_signature": "Eq8HCqwHAVjVB3svvMsVTYlejFXPJsKE2ohlYUSfPExl3RSjDkB7NJWAM7gLgQ8-0TsO07D2QblGRXvLH3p0IoEA654NS70jF022fjYHmMgp76vkBYIyBzhCZQywJQ73WYi2BnGPvvBTd1Om_FYsiQy9Z_Cvn8mQhoM8tw5XgrgPtHAbD2GmnkyTv0N9U854Osc8SSE-PhUs76aWEVLGUSZSJXhWS8OIni-6gnJuSz5hXXv79Fev2tPs52KPF3ChB5oYMJgcK_MXySAG6KwU_CdRbLHxnmklcOaPKBOg4gNBS_xx13_wWivJmMemi26wGyK4OkAQYpC5-g3T915T6GSQo8iTRucwrV1rKJEK7gprXHG5VVhQTlvq6AEVmMbLptl0L6zZPzLN8VarH91pmI6zbqRR9LUn3PVe8gCKEYWxwZ0tfQnyRBG1o9iD3O4PuWkZ1RvsGg-nsvbCHgO1rRk5gx69F1O5DmP7pKq8ZRARbdi1zNEb44faBExWxAKKD_D3blzZ9xVyw3VNGXOXB-SUcrPpmWEMIB-4sU2phDrf8LFQDnOBXJDv835WOZnpz5Xq58YkbHmGlW2486WLQvtiaSVzksm4stUzOWGhQl8g8Wnqo_JiVsDFEF9NEReKEEEiX2E81uDynTps7__vIj0vkCRETVoRidnppUSMxbp-zk79Rm6Wqmodec05R5mPbGbqB680ASYjEj-oVdNWM1mLOcjn7Mi2jxUYFxrCbDFO75vGswfbpVsUXmbukKXwU9lbl3ocCrApSNnHHXvC-oDKT65RuPFt02jpyLbTvD_PSSntFKj-sZ7ehrlEKNN20QZJJluRaqthDoUpBqieT10m2BTnhvUa35T5lGmATBxgMJ2sXTw3SSArABcq3S84OyJQbR1nqKeQ4opQXnj2_4HxMNXP7XbhOWJj22qckVsBml1bBwRZE9Ng_l4asjuZs1se-MF8UgOEI5fBk8WRLXqOJ2Bgkupgw517t5DCg64Gxy2FoDfdq9SnUV2w0Qbjqcja_h2JJZ1Z1wDdmKXPY6yGt4zFbJP4xR3TfNQZoJ0cuj4YZGeB5U877FyYa_56CAlGB-tmuBeZsroljobllmA67ZoC5J4PZYfgk7jjFz08MFw3H1njJmK0CCCtwUQn4r8ILx4Q2EDUnynnV8eIm2RNHi7ZcRDDNCFme0P6HhPRVbh2_FYRF8RzSkepIXtu1pGxs566rupgG_KL_d_c_J4MYHJVlRTuTprGSaElMBUI8Q=="
+        }
+      ],
+      "role": "model"
+    }
+  }
+}

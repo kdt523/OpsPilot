@@ -1,6 +1,6 @@
 # ADR 001: Policy engine, not the LLM, decides
 
-Status: accepted (draft)
+Status: accepted
 
 ## Context
 An LLM proposing remediation actions can be wrong or manipulated via prompt injection in logs.

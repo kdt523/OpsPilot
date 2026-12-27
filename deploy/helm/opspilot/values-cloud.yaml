@@ -1,6 +1,8 @@
 # k3s on EC2. deploy/cloud/deploy.sh adds image.tag=<git sha> and ingress.host.
 image:
   pullPolicy: IfNotPresent
+# Deploying the same commit again picks up secrets that changed in SSM.
+restartOnUpgrade: true
 api:
   replicas: 2
 ingress:

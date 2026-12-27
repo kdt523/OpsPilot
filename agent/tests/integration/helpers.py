@@ -20,10 +20,12 @@ from app.main_worker import Worker
 
 
 class StubCluster:
-    """orders and redis-demo exist; the target is at revision 6."""
+    """orders and redis-demo exist, at the same revision."""
+
+    revision = 6
 
     async def deployment_state(self, namespace: str, name: str) -> tuple[int, int] | None:
-        return (1, 6) if name in ("orders", "redis-demo") else None
+        return (1, self.revision) if name in ("orders", "redis-demo") else None
 
 
 class StubExecutor:
@@ -94,11 +96,12 @@ class Rig:
     def __init__(self, sessions: Sessions, **settings: Any) -> None:
         self.executor, self.verifier = StubExecutor(), StubVerifier()
         self.slack, self.github = StubSlack(), StubGitHub()
+        self.cluster = StubCluster()
         self.flow = Flow(
             sessions,
             Settings(_env_file=None, **settings),
             PolicyEngine(load_policy(), ["demo"]),
-            StubCluster(),
+            self.cluster,
             self.executor,  # type: ignore[arg-type]
             self.verifier,  # type: ignore[arg-type]
             self.slack,  # type: ignore[arg-type]

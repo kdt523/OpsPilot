@@ -1,6 +1,6 @@
 # ADR 004: k3s on a single EC2 instead of EKS
 
-Status: accepted (draft)
+Status: accepted
 
 ## Context
 EKS, RDS, NAT and load balancers bill hourly.
