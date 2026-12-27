@@ -21,6 +21,9 @@ ablation: none
 networkPolicies:
   enabled: true
 
+serviceMonitor:
+  enabled: true
+
 # Needs OPSPILOT_SLACK_BOT_TOKEN and OPSPILOT_SLACK_APP_TOKEN. Without it, approvals happen in
 # the dashboard. `make opspilot` turns it on when both tokens are in the Secret.
 slackbot:
@@ -40,6 +43,12 @@ ingress:
   enabled: true
   className: traefik
   host: ""
+  # Certificate from cert-manager (needs `host`); plain HTTP is redirected.
+  tls: false
+  clusterIssuer: letsencrypt-prod
+  # Secret `opspilot-basic-auth` with an htpasswd file under the key `users`. OpsPilot has no login
+  # of its own, and whoever reaches the dashboard can approve actions: always set this in public.
+  basicAuth: false
 
 api:
   replicas: 1

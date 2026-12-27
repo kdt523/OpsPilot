@@ -45,6 +45,12 @@ class Settings(BaseSettings):
     github_token: str = ""
     github_repo: str = "kdt523/opspilot"
 
+    # Optional tracing (app/tracing.py). Content means tool output and arguments, redacted.
+    langfuse_host: str = "https://cloud.langfuse.com"
+    langfuse_project_id: str = ""
+    langfuse_secret_key: str = ""
+    langfuse_log_content: bool = False
+
     auto_approve: bool = False
     ablation: Literal["none", "no_rag"] = "none"  # eval only: leave out search_runbooks
     verify_seconds: int = 180

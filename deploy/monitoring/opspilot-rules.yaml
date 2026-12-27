@@ -1,0 +1,34 @@
+# Alerts about OpsPilot itself. They live in the opspilot namespace, so Alertmanager does not send
+# them to OpsPilot: it cannot investigate its own outage.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: opspilot
+  namespace: monitoring
+  labels: { release: kube-prometheus-stack }
+spec:
+  groups:
+    - name: opspilot
+      rules:
+        - alert: OpsPilotWorkerDown
+          expr: absent(up{job="opspilot-worker", namespace="opspilot"} == 1)
+          for: 5m
+          labels: { severity: critical, namespace: opspilot }
+          annotations: { summary: "No OpsPilot worker is running, so alerts are not investigated" }
+        - alert: OpsPilotQueueBacklog
+          expr: max(opspilot_queue_depth{stream="incidents"}) > 5
+          for: 10m
+          labels: { severity: warning, namespace: opspilot }
+          annotations: { summary: "More than 5 incidents have been waiting for 10 minutes" }
+        - alert: OpsPilotLLMFailing
+          expr: >-
+            sum(rate(opspilot_llm_requests_total{outcome!="ok"}[15m]))
+              / sum(rate(opspilot_llm_requests_total[15m])) > 0.5
+          for: 10m
+          labels: { severity: warning, namespace: opspilot }
+          annotations: { summary: "More than half of the LLM requests fail (quota or outage)" }
+        - alert: OpsPilotApprovalWaiting
+          expr: max(opspilot_open_incidents{status="awaiting_approval"}) > 0
+          for: 15m
+          labels: { severity: warning, namespace: opspilot }
+          annotations: { summary: "An approval has been waiting for 15 minutes; it expires after 30" }

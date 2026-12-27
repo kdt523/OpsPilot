@@ -9,9 +9,6 @@ dependencies = [
   "structlog", "tenacity", "slack-bolt", "slack-sdk", "pyyaml", "jsonschema",
 ]
 
-[project.optional-dependencies]
-langfuse = ["langfuse"]
-
 [dependency-groups]
 dev = [
   "pytest", "pytest-asyncio", "pytest-cov", "testcontainers", "respx", "ruff", "mypy",
@@ -50,3 +47,8 @@ plugins = []
 [[tool.mypy.overrides]]
 module = ["kubernetes.*"]  # ships no type information
 ignore_missing_imports = true
+
+[tool.uv]
+# fastembed caps pillow below the release that fixes its known vulnerabilities. Only its image
+# models use pillow; the text model does not. Remove once fastembed allows pillow 13.
+override-dependencies = ["pillow>=13"]

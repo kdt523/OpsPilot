@@ -1,0 +1,8 @@
+# k3s on EC2. deploy/cloud/deploy.sh adds image.tag=<git sha> and ingress.host.
+image:
+  pullPolicy: IfNotPresent
+api:
+  replicas: 2
+ingress:
+  tls: true
+  basicAuth: true

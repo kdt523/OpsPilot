@@ -1,0 +1,8 @@
+# On top of values-cloud.yaml, for 1 GB instances.
+grafana: { enabled: false }
+prometheus:
+  prometheusSpec:
+    retention: 6h
+    resources:
+      requests: { cpu: 50m, memory: 128Mi }
+      limits: { memory: 384Mi }

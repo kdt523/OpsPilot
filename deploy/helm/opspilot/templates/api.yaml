@@ -44,22 +44,12 @@ metadata:
 spec:
   selector: { app: opspilot-api }
   ports: [{ name: http, port: 8000, targetPort: http }]
-{{- if .Values.ingress.enabled }}
+{{- if gt (int .Values.api.replicas) 1 }}
 ---
-# Only /api is exposed. The webhook, /metrics and probes stay inside the cluster.
-apiVersion: networking.k8s.io/v1
-kind: Ingress
-metadata:
-  name: opspilot
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: opspilot-api }
 spec:
-  ingressClassName: {{ .Values.ingress.className }}
-  rules:
-    - {{- with .Values.ingress.host }}
-      host: {{ . }}
-      {{- end }}
-      http:
-        paths:
-          - path: /api
-            pathType: Prefix
-            backend: { service: { name: opspilot-api, port: { name: http } } }
+  minAvailable: 1
+  selector: { matchLabels: { app: opspilot-api } }
 {{- end }}

@@ -1,0 +1,16 @@
+# On top of values-local.yaml. deploy/cloud/deploy.sh sets the Grafana host.
+prometheus:
+  prometheusSpec:
+    retention: 3d
+    retentionSize: 4GB
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          accessModes: [ReadWriteOnce]
+          resources: { requests: { storage: 5Gi } }
+grafana:
+  ingress:
+    annotations:
+      # The certificate of the dashboard's Ingress covers this host too.
+      traefik.ingress.kubernetes.io/router.entrypoints: websecure
+      traefik.ingress.kubernetes.io/router.tls: "true"

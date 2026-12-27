@@ -45,6 +45,7 @@ from app.logging import get_logger
 from app.redact import redact
 from app.tools.k8s_read import ClusterReader
 from app.tools.registry import result_json
+from app.tracing import Tracer, make_tracer
 
 log = get_logger(__name__)
 
@@ -71,6 +72,7 @@ class Flow:
         verifier: Verifier,
         slack: SlackNotifier | None = None,
         github: GitHubIssues | None = None,
+        tracer: Tracer | None = None,
     ) -> None:
         self._sessions = sessions
         self._settings = settings
@@ -80,6 +82,7 @@ class Flow:
         self._verifier = verifier
         self._slack = slack
         self._github = github
+        self._tracer = tracer
 
     # ── entry points ──
 
@@ -414,8 +417,6 @@ class Flow:
 
     async def _report(self, incident_id: uuid.UUID) -> None:
         """GitHub issue and Slack summary (F17). Problems here never change the outcome."""
-        if self._settings.auto_approve:  # eval runs would open dozens of issues
-            return
         async with self._sessions() as session:
             incident = await session.get_one(Incident, incident_id)
             actions = await _actions(session, incident_id)
@@ -426,6 +427,10 @@ class Flow:
                     .order_by(AgentStep.step_no)
                 )
             )
+        if self._tracer is not None:
+            await self._tracer.send(incident, steps)
+        if self._settings.auto_approve:  # eval runs would open dozens of issues
+            return
         notes = []
         if incident.ticket_url is None and self._github is not None:
             url = await self._github.create(
@@ -478,6 +483,7 @@ def build_flow(
         Verifier(cluster, settings.prometheus_url, settings.verify_seconds),
         make_slack(settings),
         make_github(settings),
+        make_tracer(settings),
     )
 
 

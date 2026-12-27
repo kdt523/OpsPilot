@@ -1,0 +1,14 @@
+{{- if .Values.serviceMonitor.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: opspilot
+  labels: { release: kube-prometheus-stack, part-of: opspilot }
+spec:
+  selector:
+    matchExpressions:
+      - { key: app, operator: In, values: [opspilot-api, opspilot-probe, opspilot-worker] }
+  endpoints:
+    - { port: http, path: /metrics, interval: 30s }
+    - { port: metrics, path: /metrics, interval: 30s }
+{{- end }}

@@ -1,0 +1,46 @@
+#cloud-config
+# Rendered by Terraform's templatefile(): a dollar sign with braces is a Terraform variable.
+package_update: true
+packages: [git, jq, make, unzip]
+
+write_files:
+  - path: /opt/opspilot/env
+    permissions: "0644"
+    content: |
+      export OPSPILOT_HOST=${host}
+      export OPSPILOT_PROFILE=${profile}
+      export AWS_DEFAULT_REGION=${region}
+  - path: /opt/opspilot/deploy.sh
+    permissions: "0755"
+    content: |
+      #!/usr/bin/env bash
+      # deploy.sh <git sha>: check out that commit and run its own deploy script.
+      set -euo pipefail
+      exec > >(tee -a /var/log/opspilot-deploy.log) 2>&1
+      sha="$1"
+      [[ $sha =~ ^[0-9a-f]{40}$ ]] || { echo "usage: deploy.sh <40-character git sha>"; exit 2; }
+      exec 9> /run/opspilot-deploy.lock
+      flock -w 900 9
+      echo "== $(date -u +%FT%TZ) deploying $sha"
+      cloud-init status --wait > /dev/null || true
+      export HOME=/root
+      . /opt/opspilot/env
+      src=/opt/opspilot/src
+      [ -d "$src/.git" ] || git clone -q "https://github.com/${repo}.git" "$src"
+      git -C "$src" fetch -q origin main
+      git -C "$src" merge-base --is-ancestor "$sha" origin/main || { echo "$sha is not on main"; exit 2; }
+      git -C "$src" checkout -q --force --detach "$sha"
+      bash "$src/deploy/cloud/deploy.sh"
+
+runcmd:
+  - |
+    set -eu
+    if [ "${profile}" = cloud-lite ]; then
+      fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+      echo '/swapfile none swap sw 0 0' >> /etc/fstab
+    fi
+    curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o /tmp/aws.zip
+    unzip -q /tmp/aws.zip -d /tmp && /tmp/aws/install && rm -rf /tmp/aws /tmp/aws.zip
+    curl -sfL https://get.k3s.io | INSTALL_K3S_CHANNEL=stable sh -s - --write-kubeconfig-mode 600
+    curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4 | bash
+    ln -sf /usr/local/bin/k3s /usr/local/bin/kubectl

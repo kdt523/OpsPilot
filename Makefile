@@ -11,7 +11,7 @@ KUBE_CONTEXT ?= k3d-$(CLUSTER)
 # Extra flags for `make opspilot`, e.g. HELM_ARGS='--set evalMode=true'
 HELM_ARGS ?=
 
-.PHONY: help context chart-files model tools-check cluster-up cluster-down monitoring images secrets demo-shop opspilot up down \
+.PHONY: help context chart-files model tools-check cluster-up cluster-down monitoring monitoring-config images secrets demo-shop opspilot up down \
         chaos reset eval eval-smoke test test-python test-go test-dashboard logs port-forward
 
 help: ## List targets
@@ -47,7 +47,12 @@ monitoring: context ## Install kube-prometheus-stack + alert rules
 	bash deploy/monitoring/ensure-secrets.sh
 	helm upgrade --install kube-prometheus-stack prometheus-community/kube-prometheus-stack \
 	  -n monitoring --create-namespace -f deploy/monitoring/values-local.yaml --wait --timeout 10m
-	kubectl apply -f deploy/monitoring/alert-rules.yaml
+	$(MAKE) -s monitoring-config
+
+monitoring-config: context ## Apply alert rules and Grafana dashboards
+	kubectl apply -f deploy/monitoring/alert-rules.yaml -f deploy/monitoring/opspilot-rules.yaml
+	kubectl -n monitoring create configmap opspilot-dashboards --from-file=deploy/monitoring/dashboards \
+	  --dry-run=client -o yaml | kubectl label --local -f - grafana_dashboard=1 -o yaml | kubectl apply -f -
 
 images: ## Build images and import into k3d
 	docker build -t $(AGENT_IMAGE):dev agent

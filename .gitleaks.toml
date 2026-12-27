@@ -1,0 +1,8 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "made-up credentials that test the redaction"
+condition = "AND"
+paths = ['''^agent/tests/''']
+regexes = ['''AKIAABCDEFGHIJKLMNOP''']

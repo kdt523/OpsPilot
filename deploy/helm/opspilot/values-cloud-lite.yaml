@@ -1,0 +1,10 @@
+# On top of values-cloud.yaml, for 1 GB instances with swap: demos only, and slow.
+api:
+  replicas: 1
+resources:
+  worker:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { cpu: "1", memory: 512Mi }
+  postgres:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { cpu: 500m, memory: 256Mi }

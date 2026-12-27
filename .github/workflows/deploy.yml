@@ -1,0 +1,79 @@
+# Builds the images of a commit on main that passed CI and deploys them to the EC2 node.
+# The deploy job is skipped until the variable AWS_DEPLOY_ROLE_ARN exists (deploy/terraform).
+name: deploy
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+jobs:
+  images:
+    # `event == push` matters: a fork can name its branch main and trigger workflow_run too.
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    permissions: { contents: read, packages: write }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ env.SHA }}" }
+      - run: echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: build and push
+        run: |
+          set -euo pipefail
+          registry=ghcr.io/kdt523
+          push() { # image context [docker build arguments]
+            local image=$1 context=$2; shift 2
+            docker build -t "$registry/$image" "$@" "$context"
+            docker push -q "$registry/$image"
+          }
+          push "opspilot-api:$SHA" agent
+          push "opspilot-probe:$SHA" probe
+          push "opspilot-dashboard:$SHA" dashboard
+          push "opspilot-demo-shop:$SHA" demo-shop
+          push opspilot-demo-shop:v1 demo-shop
+          push opspilot-demo-shop:v2-bug demo-shop --build-arg FAIL_RATE_DEFAULT=0.3
+  deploy:
+    needs: images
+    if: vars.AWS_DEPLOY_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    permissions: { contents: read, id-token: write }
+    env:
+      INSTANCE: ${{ vars.AWS_INSTANCE_ID }}
+      HOST: ${{ vars.OPSPILOT_HOST }}
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'ap-south-1' }}
+      - name: run the deploy script on the node
+        run: |
+          set -euo pipefail
+          id=$(aws ssm send-command --instance-ids "$INSTANCE" --document-name AWS-RunShellScript \
+            --timeout-seconds 600 --query Command.CommandId --output text \
+            --parameters "{\"commands\":[\"/opt/opspilot/deploy.sh $SHA\"],\"executionTimeout\":[\"3000\"]}")
+          for _ in $(seq 300); do
+            sleep 10
+            status=$(aws ssm get-command-invocation --command-id "$id" --instance-id "$INSTANCE" \
+              --query Status --output text 2>/dev/null || echo Pending)
+            case $status in Pending|InProgress|Delayed) ;; *) break ;; esac
+          done
+          aws ssm get-command-invocation --command-id "$id" --instance-id "$INSTANCE" \
+            --query '[StandardOutputContent,StandardErrorContent]' --output text | tail -60
+          echo "status: $status"
+          [ "$status" = Success ]
+      - name: smoke check
+        env: { AUTH: "${{ secrets.OPSPILOT_BASIC_AUTH }}" }
+        run: curl -fsS --retry 10 --retry-delay 10 --retry-all-errors -u "$AUTH" "https://$HOST/api/stats"

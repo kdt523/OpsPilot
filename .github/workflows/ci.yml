@@ -2,6 +2,15 @@ name: ci
 on:
   push:
   pull_request:
+    branches-ignore: ["**"] # a push to the branch already runs everything
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   python:
@@ -10,10 +19,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v3
-      - run: uv sync
-      - run: uv run ruff check .
-      - run: uv run ruff format --check .
+      - run: uv sync --locked
+      - run: uv run ruff check . ../eval ../chaos --config pyproject.toml
+      - run: uv run ruff format --check . ../eval --config pyproject.toml
       - run: uv run mypy
+      - run: uv run mypy --explicit-package-bases ../eval
+        env: { MYPYPATH: .. }
       - uses: actions/cache@v4
         with: { path: ~/.cache/fastembed, key: fastembed-bge-small-en-v1.5 }
       - run: uv run python -m app.embeddings ~/.cache/fastembed
@@ -25,7 +36,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
-        with: { go-version: "1.22" }
+        with: { go-version: "1.27", cache: false }
+      - run: test -z "$(gofmt -l .)"
       - run: go vet ./...
       - run: go test -race -cover ./...
   dashboard:
@@ -34,7 +46,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: "20" }
+        with: { node-version: "22" }
       - run: npm ci
       - run: npm run lint
       - run: npm run build
@@ -52,8 +64,55 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: azure/setup-helm@v4
-      - run: helm lint deploy/helm/demo-shop
-      - run: helm template demo deploy/helm/demo-shop > /dev/null
       - run: make chart-files
-      - run: helm lint deploy/helm/opspilot -f deploy/helm/opspilot/values-local.yaml
-      - run: helm template opspilot deploy/helm/opspilot -f deploy/helm/opspilot/values-local.yaml > /dev/null
+      - name: lint and render with every values file
+        run: |
+          set -euo pipefail
+          helm lint deploy/helm/demo-shop
+          helm template demo deploy/helm/demo-shop > demo.yaml
+          chart=deploy/helm/opspilot
+          helm lint $chart -f $chart/values-local.yaml
+          helm template opspilot $chart -n opspilot -f $chart/values-local.yaml > local.yaml
+          cloud=(-f "$chart/values-cloud.yaml" --set ingress.host=x.example.com --set slackbot.enabled=true)
+          helm lint $chart "${cloud[@]}"
+          helm template opspilot $chart -n opspilot "${cloud[@]}" > cloud.yaml
+          helm template opspilot $chart -n opspilot "${cloud[@]}" -f $chart/values-cloud-lite.yaml > lite.yaml
+      - name: validate against the Kubernetes API schemas
+        run: >-
+          docker run --rm -v "$PWD:/w" -w /w ghcr.io/yannh/kubeconform:v0.7.0
+          -strict -summary -ignore-missing-schemas demo.yaml local.yaml cloud.yaml lite.yaml
+  terraform:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: deploy/terraform } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate
+  security:
+    runs-on: ubuntu-latest
+    # Pinned by digest (gitleaks v8.30.1, trivy 0.77.0): a moved tag must not get to run here.
+    env:
+      GITLEAKS: zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+      TRIVY: aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: secrets in the whole history
+        run: docker run --rm -v "$PWD:/repo" "$GITLEAKS" git /repo --redact --no-banner
+      - name: build images
+        run: |
+          docker build -q -t scan/api agent
+          docker build -q -t scan/probe probe
+          docker build -q -t scan/dashboard dashboard
+          docker build -q -t scan/demo-shop demo-shop
+      - name: fixable HIGH and CRITICAL vulnerabilities
+        run: |
+          status=0
+          for image in api probe dashboard demo-shop; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$HOME/.cache/trivy:/root/.cache/trivy" \
+              "$TRIVY" image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 \
+              --no-progress "scan/$image" || status=1
+          done
+          exit $status
