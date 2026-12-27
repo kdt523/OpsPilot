@@ -5,8 +5,11 @@ SHELL := /bin/bash
 CLUSTER ?= opspilot
 SHOP_IMAGE ?= ghcr.io/kdt523/opspilot-demo-shop
 AGENT_IMAGE ?= ghcr.io/kdt523/opspilot-api
+PROBE_IMAGE ?= ghcr.io/kdt523/opspilot-probe
 # Every target that touches a cluster checks this first (see `context`).
 KUBE_CONTEXT ?= k3d-$(CLUSTER)
+# Extra flags for `make opspilot`, e.g. HELM_ARGS='--set evalMode=true'
+HELM_ARGS ?=
 
 define stub
 	@echo "[stub] $(1): implemented in Phase $(2)"
@@ -52,9 +55,10 @@ monitoring: context ## Install kube-prometheus-stack + alert rules
 
 images: ## Build images and import into k3d
 	docker build -t $(AGENT_IMAGE):dev agent
+	docker build -t $(PROBE_IMAGE):dev probe
 	docker build -t $(SHOP_IMAGE):v1 demo-shop
 	docker build -t $(SHOP_IMAGE):v2-bug --build-arg FAIL_RATE_DEFAULT=0.3 demo-shop
-	k3d image import $(AGENT_IMAGE):dev $(SHOP_IMAGE):v1 $(SHOP_IMAGE):v2-bug -c $(CLUSTER)
+	k3d image import $(AGENT_IMAGE):dev $(PROBE_IMAGE):dev $(SHOP_IMAGE):v1 $(SHOP_IMAGE):v2-bug -c $(CLUSTER)
 
 secrets: context ## Create K8s Secrets from .env
 	bash deploy/k3d/create-secrets.sh
@@ -72,8 +76,11 @@ model: ## Download the embedding model used by the tests (65 MB, once)
 	cd agent && uv run python -m app.embeddings "$$HOME/.cache/fastembed"
 
 opspilot: context chart-files ## Helm install OpsPilot
+	@slack=$$(kubectl -n opspilot get secret opspilot-secrets --ignore-not-found \
+	  -o go-template='{{if and .data.OPSPILOT_SLACK_BOT_TOKEN .data.OPSPILOT_SLACK_APP_TOKEN}}true{{end}}'); \
 	helm upgrade --install opspilot deploy/helm/opspilot -n opspilot --create-namespace \
-	  -f deploy/helm/opspilot/values-local.yaml --wait --timeout 5m
+	  -f deploy/helm/opspilot/values-local.yaml --set slackbot.enabled=$${slack:-false} \
+	  $(HELM_ARGS) --wait --timeout 5m
 
 up: cluster-up monitoring images secrets demo-shop opspilot ## Whole local stack
 

@@ -61,6 +61,18 @@ async def enqueue_incident(redis: Any, incident_id: uuid.UUID) -> None:
     )
 
 
+async def enqueue_decision(
+    redis: Any, action_id: uuid.UUID, decision: str, decided_by: str
+) -> None:
+    """Tell the workers that a human approved or rejected an action."""
+    await redis.xadd(
+        ACTIONS_APPROVED,
+        {"action_id": str(action_id), "decision": decision, "decided_by": decided_by},
+        maxlen=MAXLEN,
+        approximate=True,
+    )
+
+
 # ── consumer side (worker) ──
 
 

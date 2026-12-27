@@ -39,6 +39,7 @@ envFrom:
 env:
   - { name: OPSPILOT_TARGET_NAMESPACES, value: {{ .Values.targetNamespaces | quote }} }
   - { name: OPSPILOT_DEV_MODE, value: {{ .Values.devMode | quote }} }
+  - { name: OPSPILOT_AUTO_APPROVE, value: {{ .Values.evalMode | quote }} }
   {{- with .Values.llm.primaryModel }}
   - { name: OPSPILOT_LLM_PRIMARY_MODEL, value: {{ . | quote }} }
   {{- end }}

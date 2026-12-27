@@ -1,0 +1,39 @@
+{{- if .Values.slackbot.enabled }}
+# One replica: Socket Mode delivers every click to one connection.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: opspilot-slackbot
+  labels: { app: opspilot-slackbot, part-of: opspilot }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: opspilot-slackbot }
+  template:
+    metadata:
+      labels: { app: opspilot-slackbot, part-of: opspilot }
+      {{- include "opspilot.podAnnotations" . | nindent 6 }}
+    spec:
+      serviceAccountName: opspilot-app
+      automountServiceAccountToken: false
+      {{- include "opspilot.podSecurity" . | nindent 6 }}
+      containers:
+        - name: slackbot
+          image: {{ include "opspilot.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: [python, -m, app.main_slackbot]
+          {{- include "opspilot.env" . | nindent 10 }}
+          # It serves nothing over HTTP: a file refreshed while the socket is connected says it is
+          # alive (app/main_slackbot.py).
+          readinessProbe:
+            exec: { command: [sh, -c, 'test -n "$(find /tmp/connected -mmin -1)"'] }
+            periodSeconds: 10
+          livenessProbe:
+            exec: { command: [sh, -c, 'test -n "$(find /tmp/connected -mmin -5)"'] }
+            initialDelaySeconds: 60
+            periodSeconds: 60
+          resources: {{- toYaml .Values.resources.slackbot | nindent 12 }}
+          {{- include "opspilot.containerSecurity" . | nindent 10 }}
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: {} }]
+{{- end }}

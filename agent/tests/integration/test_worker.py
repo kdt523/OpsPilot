@@ -14,8 +14,8 @@ import pytest
 
 from app import main_worker, metrics, queue
 from app.db.session import Sessions
-from app.main_worker import Worker, serve_ops
-from tests.integration.helpers import add_incident, load
+from app.main_worker import serve_ops
+from tests.integration.helpers import add_incident, load, make_worker
 
 pytestmark = pytest.mark.integration
 
@@ -55,7 +55,7 @@ async def queued(sessions: Sessions, redis: Any) -> uuid.UUID:
 
 async def test_two_workers_one_message(sessions: Sessions, redis: Any, queued: uuid.UUID) -> None:
     seen = Recorder()
-    workers = [Worker(sessions, redis, seen, name) for name in ("w1", "w2")]
+    workers = [make_worker(sessions, redis, seen, name) for name in ("w1", "w2")]
     runs = [asyncio.create_task(w.run()) for w in workers]
     await until(lambda: seen.calls)
     await queue.enqueue_incident(redis, queued)  # a duplicate delivery is harmless
@@ -79,7 +79,7 @@ async def test_concurrent_duplicates_are_locked_out(
         await gate.wait()
 
     seen = Recorder(wait)
-    first, second = (Worker(sessions, redis, seen, name) for name in ("w1", "w2"))
+    first, second = (make_worker(sessions, redis, seen, name) for name in ("w1", "w2"))
     message = await queue.read_one(redis, "incidents", "w1")
     assert message is not None
     running = asyncio.create_task(first.handle(message))
@@ -97,7 +97,7 @@ async def test_crashed_message_is_reclaimed_once(
     async def die(_: uuid.UUID) -> None:
         raise asyncio.CancelledError
 
-    dead = Worker(sessions, redis, Recorder(die), "dead")
+    dead = make_worker(sessions, redis, Recorder(die), "dead")
     message = await queue.read_one(redis, "incidents", "dead")
     assert message is not None
     with pytest.raises(asyncio.CancelledError):
@@ -107,7 +107,7 @@ async def test_crashed_message_is_reclaimed_once(
 
     monkeypatch.setattr(main_worker, "RECLAIM_IDLE_MS", 0)
     seen = Recorder()
-    worker = Worker(sessions, redis, seen, "alive")
+    worker = make_worker(sessions, redis, seen, "alive")
     run = asyncio.create_task(worker.run())
     await until(lambda: seen.calls)
     worker.stopping.set()
@@ -122,7 +122,7 @@ async def test_second_crash_escalates(sessions: Sessions, redis: Any) -> None:
     seen = Recorder()
     await queue.ensure_groups(redis)
     message = ("1-0", {"incident_id": str(incident_id)})
-    await Worker(sessions, redis, seen, "w").handle(message, reclaimed=True)
+    await make_worker(sessions, redis, seen, "w").handle(message, reclaimed=True)
     row = await load(sessions, incident_id)
     assert (row.status, row.escalation_reason) == ("escalated", "internal_error:crash_loop")
     assert seen.calls == []
@@ -135,9 +135,9 @@ async def test_restarted_container_takes_over_its_own_lock(
     message = await queue.read_one(redis, "incidents", "pod-a")
     assert message is not None
     seen = Recorder()
-    await Worker(sessions, redis, seen, "pod-b").handle(message, reclaimed=True)
+    await make_worker(sessions, redis, seen, "pod-b").handle(message, reclaimed=True)
     assert seen.calls == [] and await pending(redis) == 1
-    await Worker(sessions, redis, seen, "pod-a").handle(message, reclaimed=True)
+    await make_worker(sessions, redis, seen, "pod-a").handle(message, reclaimed=True)
     assert seen.calls == [queued] and await pending(redis) == 0
 
 
@@ -149,7 +149,7 @@ async def test_unexpected_errors_escalate(
 
     message = await queue.read_one(redis, "incidents", "w")
     assert message is not None
-    await Worker(sessions, redis, Recorder(fail), "w").handle(message)
+    await make_worker(sessions, redis, Recorder(fail), "w").handle(message)
     row = await load(sessions, queued)
     assert (row.status, row.escalation_reason) == ("escalated", "internal_error:KeyError")
     assert await pending(redis) == 0
@@ -163,7 +163,7 @@ async def test_database_outage_keeps_the_message(
 
     message = await queue.read_one(redis, "incidents", "w")
     assert message is not None
-    await Worker(sessions, redis, Recorder(outage), "w").handle(message)
+    await make_worker(sessions, redis, Recorder(outage), "w").handle(message)
     assert await pending(redis) == 1
     assert (await load(sessions, queued)).status == "investigating"
 
@@ -173,7 +173,7 @@ async def test_bad_and_missing_incidents_are_acknowledged(sessions: Sessions, re
     await redis.xadd("incidents", {"incident_id": "junk"})
     await redis.xadd("incidents", {"incident_id": str(uuid.uuid4())})
     seen = Recorder()
-    worker = Worker(sessions, redis, seen, "w")
+    worker = make_worker(sessions, redis, seen, "w")
     for _ in range(2):
         message = await queue.read_one(redis, "incidents", "w")
         assert message is not None
@@ -191,7 +191,7 @@ async def test_shutdown_lets_the_investigation_finish(
         finished.append(incident_id)
 
     seen = Recorder(slow)
-    worker = Worker(sessions, redis, seen, "w")
+    worker = make_worker(sessions, redis, seen, "w")
     run = asyncio.create_task(worker.run())
     await until(lambda: seen.calls)
     worker.stopping.set()  # what SIGTERM does
@@ -202,7 +202,7 @@ async def test_shutdown_lets_the_investigation_finish(
 async def test_gauges_and_ops_server(sessions: Sessions, redis: Any) -> None:
     await add_incident(sessions, status="diagnosed")
     await redis.xadd("incidents", {"incident_id": "x"})
-    worker = Worker(sessions, redis, Recorder(), "w")
+    worker = make_worker(sessions, redis, Recorder(), "w")
     loop = asyncio.create_task(worker.gauges_loop())
     await until(lambda: metrics.open_incidents.labels("diagnosed")._value.get() == 1)
     assert metrics.queue_depth.labels("incidents")._value.get() == 1

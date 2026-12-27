@@ -1,3 +1,4 @@
+# Deterministic rules for every proposed action (F13, DATA_MODEL 6.11). First match wins.
 defaults: { risk: denied, reason: "no matching rule" }
 deny_namespaces: [kube-system, kube-public, monitoring, opspilot]
 approval_timeout_minutes: 30

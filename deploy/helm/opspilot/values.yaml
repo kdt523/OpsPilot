@@ -12,6 +12,18 @@ devMode: false
 
 targetNamespaces: demo
 
+# Eval runs only: actions that need a human are approved automatically and nothing is reported
+# to GitHub or Slack. Actions the policy denies stay denied.
+evalMode: false
+
+networkPolicies:
+  enabled: true
+
+# Needs OPSPILOT_SLACK_BOT_TOKEN and OPSPILOT_SLACK_APP_TOKEN. Without it, approvals happen in
+# the dashboard. `make opspilot` turns it on when both tokens are in the Secret.
+slackbot:
+  enabled: false
+
 # Unset values fall back to the opspilot-secrets Secret (local .env), then to app/config.py.
 llm:
   primaryModel: ""
@@ -43,6 +55,12 @@ resources:
   worker:
     requests: { cpu: 100m, memory: 256Mi }
     limits: { cpu: "1", memory: 768Mi }
+  slackbot:
+    requests: { cpu: 20m, memory: 96Mi }
+    limits: { cpu: 200m, memory: 256Mi }
+  probe:
+    requests: { cpu: 10m, memory: 16Mi }
+    limits: { cpu: 200m, memory: 64Mi }
   migrate:
     requests: { cpu: 50m, memory: 128Mi }
     limits: { cpu: 500m, memory: 384Mi }

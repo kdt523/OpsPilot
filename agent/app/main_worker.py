@@ -1,7 +1,4 @@
-"""Worker process: consumes the incident queue and runs investigations (F3).
-
-Phase 4 adds the `actions_approved` consumer and the housekeeping loop.
-"""
+"""Worker process: investigations, approved actions and housekeeping (F3, F14, F26)."""
 
 from __future__ import annotations
 
@@ -22,7 +19,8 @@ from redis.exceptions import RedisError
 from sqlalchemy import func, select, text, update
 
 from app import metrics, queue
-from app.actions.flow import escalate
+from app.actions.flow import Flow, build_flow
+from app.actions.policy import load_policy
 from app.agent.loop import Investigator
 from app.config import Settings, get_settings
 from app.db.enums import TERMINAL_STATUSES, EscalationReason, IncidentStatus
@@ -30,16 +28,20 @@ from app.db.models import Incident
 from app.db.session import Sessions, is_unavailable, make_engine, make_sessions
 from app.db.transitions import transition
 from app.embeddings import make_embedder
+from app.housekeeping import EVERY_S as HOUSEKEEPING_EVERY_S
+from app.housekeeping import Housekeeping
 from app.llm.factory import build_llm
 from app.logging import configure_logging, get_logger
 from app.tools.k8s_read import ClusterReader, k8s_tools
 from app.tools.metrics import metrics_tool
+from app.tools.probe import probe_tool
 from app.tools.registry import ToolRegistry
 from app.tools.runbooks import KnowledgeBase, runbooks_tool
 
 log = get_logger(__name__)
 
 MAX_CONCURRENT_INVESTIGATIONS = 2
+MAX_CONCURRENT_DECISIONS = 4
 MAX_ATTEMPTS = 2
 RECLAIM_IDLE_MS = 300_000
 RECLAIM_EVERY_S = 60
@@ -50,6 +52,9 @@ OPS_PORT = 9000
 OPEN = [s.value for s in IncidentStatus if s not in TERMINAL_STATUSES]
 
 
+Handler = Callable[[queue.Message, bool], Awaitable[None]]
+
+
 class Worker:
     """Stream consumer with bounded concurrency, crash recovery and graceful shutdown."""
 
@@ -58,15 +63,20 @@ class Worker:
         sessions: Sessions,
         redis: Any,
         investigate: Callable[[uuid.UUID], Awaitable[None]],
+        flow: Flow,
         consumer: str,
         prepare: Callable[[], Awaitable[Any]] | None = None,
+        housekeep: Callable[[], Awaitable[Any]] | None = None,
     ) -> None:
         self._sessions = sessions
         self._redis = redis
         self._investigate = investigate
+        self._flow = flow
         self._consumer = consumer
         self._prepare = prepare
+        self._housekeep = housekeep
         self._slots = asyncio.Semaphore(MAX_CONCURRENT_INVESTIGATIONS)
+        self._decision_slots = asyncio.Semaphore(MAX_CONCURRENT_DECISIONS)
         self._running: set[asyncio.Task[None]] = set()
         self._incidents: set[uuid.UUID] = set()  # being investigated by this process
         self.stopping = asyncio.Event()
@@ -109,6 +119,8 @@ class Worker:
         """Run the investigation. Returns False when the message should be retried later."""
         try:
             if not await self._start(incident_id, reclaimed):
+                if reclaimed:
+                    await self._flow.resume(incident_id, verifying=True)
                 return True
             await self._investigate(incident_id)
         except Exception as exc:
@@ -117,16 +129,31 @@ class Worker:
                 return False
             log.exception("investigation_failed")
             try:
-                await escalate(
-                    self._sessions,
-                    incident_id,
-                    EscalationReason.INTERNAL_ERROR,
-                    type(exc).__name__,
+                await self._flow.escalate(
+                    incident_id, EscalationReason.INTERNAL_ERROR, type(exc).__name__
                 )
             except Exception:
                 log.exception("escalation_failed")
                 return False
         return True
+
+    async def handle_decision(self, message: queue.Message, reclaimed: bool = False) -> None:
+        """Process one `actions_approved` message."""
+        message_id, fields = message
+        try:
+            action_id = uuid.UUID(fields.get("action_id", ""))
+        except ValueError:
+            log.error("bad_message", message_id=message_id)
+        else:
+            try:
+                await self._flow.on_decision(action_id)
+            except Exception as exc:
+                if is_unavailable(exc):
+                    log.error("database_unavailable", error=type(exc).__name__)
+                    return  # stays pending and is reclaimed
+                # Housekeeping escalates the incident if it stays where it is.
+                log.exception("decision_failed", action_id=str(action_id))
+        await queue.ack(self._redis, queue.ACTIONS_APPROVED, message_id)
 
     async def _start(self, incident_id: uuid.UUID, reclaimed: bool) -> bool:
         """Move to `investigating`, or decide that there is nothing to do.
@@ -140,8 +167,8 @@ class Worker:
                 return False
             crashed = reclaimed and incident.status == IncidentStatus.INVESTIGATING
             if crashed and incident.investigation_attempts >= MAX_ATTEMPTS:
-                await escalate(
-                    self._sessions, incident_id, EscalationReason.INTERNAL_ERROR, "crash_loop"
+                await self._flow.escalate(
+                    incident_id, EscalationReason.INTERNAL_ERROR, "crash_loop"
                 )
                 return False
             if incident.status != IncidentStatus.RECEIVED and not crashed:
@@ -160,34 +187,61 @@ class Worker:
     # ── loops ──
 
     async def consume(self) -> None:
-        """Read new messages while there is a free slot."""
+        """Read new incidents while there is a free slot."""
+        await self._consume(queue.INCIDENTS, self._slots, self.handle)
+
+    async def consume_decisions(self) -> None:
+        """Approvals have their own slots: a click must not wait for two investigations."""
+        await self._consume(queue.ACTIONS_APPROVED, self._decision_slots, self.handle_decision)
+
+    async def _consume(self, stream: str, slots: asyncio.Semaphore, handler: Handler) -> None:
         while not self.stopping.is_set():
-            await self._slots.acquire()
+            await slots.acquire()
             message = None
             try:
+                # Take nothing from the queue while Postgres is down; _supervise retries.
+                async with self._sessions() as session:
+                    await session.execute(text("SELECT 1"))
                 message = await self._until_stopped(
-                    queue.read_one(self._redis, queue.INCIDENTS, self._consumer)
+                    queue.read_one(self._redis, stream, self._consumer)
                 )
                 self.heartbeat = time.monotonic()
             finally:
                 if message is None:
-                    self._slots.release()
+                    slots.release()
             if message is not None:
-                self._spawn(message, reclaimed=False)
+                self._spawn(message, False, slots, handler)
 
     async def reclaim_loop(self) -> None:
         """Crash recovery: pick up messages nobody acknowledged for 5 minutes."""
+        streams: tuple[tuple[str, asyncio.Semaphore, Handler], ...] = (
+            (queue.INCIDENTS, self._slots, self.handle),
+            (queue.ACTIONS_APPROVED, self._decision_slots, self.handle_decision),
+        )
         while not self.stopping.is_set():
-            for message in await queue.reclaim(
-                self._redis, queue.INCIDENTS, self._consumer, RECLAIM_IDLE_MS
-            ):
-                log.warning("message_reclaimed", message_id=message[0])
-                await self._slots.acquire()
-                if self.stopping.is_set():
-                    self._slots.release()
-                    return
-                self._spawn(message, reclaimed=True)
+            for stream, slots, handler in streams:
+                for message in await queue.reclaim(
+                    self._redis, stream, self._consumer, RECLAIM_IDLE_MS
+                ):
+                    log.warning("message_reclaimed", stream=stream, message_id=message[0])
+                    await slots.acquire()
+                    if self.stopping.is_set():
+                        slots.release()
+                        return
+                    self._spawn(message, True, slots, handler)
             await self._sleep(RECLAIM_EVERY_S)
+
+    async def housekeeping_loop(self) -> None:
+        """Expire approvals, escalate stuck incidents, apply retention."""
+        while not self.stopping.is_set():
+            if self._housekeep is not None:
+                try:
+                    await self._housekeep()
+                except Exception as exc:
+                    if isinstance(exc, RedisError) or is_unavailable(exc):
+                        raise
+                    log.exception("housekeeping_failed")  # one bad incident must not stop the pod
+            await self._sleep(HOUSEKEEPING_EVERY_S)
 
     async def gauges_loop(self) -> None:
         """Refresh queue depth and open-incident gauges."""
@@ -214,8 +268,10 @@ class Worker:
             asyncio.create_task(self._supervise(name, loop))
             for name, loop in (
                 ("consume", self.consume),
+                ("decisions", self.consume_decisions),
                 ("reclaim", self.reclaim_loop),
                 ("gauges", self.gauges_loop),
+                ("housekeeping", self.housekeeping_loop),
             )
         ]
         await asyncio.gather(*loops)
@@ -268,16 +324,18 @@ class Worker:
                     except RedisError:
                         log.error("groups_not_recreated")
 
-    def _spawn(self, message: queue.Message, reclaimed: bool) -> None:
+    def _spawn(
+        self, message: queue.Message, reclaimed: bool, slots: asyncio.Semaphore, handler: Handler
+    ) -> None:
         """Handle a message in the background; the caller has already taken a slot."""
 
         async def run() -> None:
             try:
-                await self.handle(message, reclaimed)
+                await handler(message, reclaimed)
             except Exception:
                 log.exception("handler_failed", message_id=message[0])
             finally:
-                self._slots.release()
+                slots.release()
 
         task = asyncio.create_task(run())
         self._running.add(task)
@@ -348,12 +406,25 @@ async def main(settings: Settings | None = None) -> None:
         [
             *k8s_tools(cluster),
             metrics_tool(settings.prometheus_url, namespaces),
+            probe_tool(settings.probe_url, namespaces),
             runbooks_tool(knowledge),
         ]
     )
-    investigator = Investigator(sessions, settings, build_llm(settings, redis), tools, cluster)
+    policy = load_policy()  # an invalid policy stops the worker right here
+    flow = build_flow(sessions, settings, policy, cluster)
+    llm = build_llm(settings, redis)
+    investigator = Investigator(sessions, settings, llm, tools, cluster, flow)
+    housekeeping = Housekeeping(sessions, redis, flow, policy.approval_timeout_minutes)
     consumer = os.environ.get("HOSTNAME") or f"worker-{uuid.uuid4().hex[:8]}"
-    worker = Worker(sessions, redis, investigator.investigate, consumer, knowledge.reindex)
+    worker = Worker(
+        sessions,
+        redis,
+        investigator.investigate,
+        flow,
+        consumer,
+        knowledge.reindex,
+        housekeeping.tick,
+    )
 
     loop = asyncio.get_running_loop()
     for sig in (signal.SIGTERM, signal.SIGINT):

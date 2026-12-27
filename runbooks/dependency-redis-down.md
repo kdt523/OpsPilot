@@ -14,7 +14,7 @@
 ## Likely causes
 - Redis was scaled to zero replicas, by hand or by a cost-saving job.
 - The Redis pod is failing: see `OOMKilled` or image pull problems.
-- A NetworkPolicy blocks the traffic. The probe then times out instead of being refused.
+- A NetworkPolicy blocks the traffic. Redis itself is ready then, yet the probe cannot connect.
 
 ## Fix
 If the desired replica count is 0, propose `scale` of the Redis deployment to 1. The action targets Redis, not the service that raised the alert. Do not restart or roll back the caller; it recovers as soon as Redis answers. Use category `dependency_down`.

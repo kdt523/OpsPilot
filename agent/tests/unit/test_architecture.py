@@ -18,7 +18,8 @@ def offenders(pattern: str, allowed: set[str]) -> list[str]:
 
 
 def test_only_transitions_changes_incident_status() -> None:
-    assert offenders(r"\bincident\.status\s*=(?!=)|values\([^)]*\bstatus\s*=", set()) == [
+    bulk = r"update\(Incident\)(?:(?!update\().)*?values\([^)]*\bstatus\s*="
+    assert offenders(rf"\bincident\.status\s*=(?!=)|(?s:{bulk})", set()) == [
         str(Path("db/transitions.py"))
     ]
 

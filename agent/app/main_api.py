@@ -16,7 +16,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.exc import TimeoutError as PoolTimeout
 from starlette.exceptions import HTTPException
 
-from app.api import health, incidents, runbooks, webhooks
+from app.api import actions, health, incidents, runbooks, webhooks
 from app.api.deps import ApiError
 from app.config import Settings, get_settings
 from app.db.session import Sessions, is_unavailable, make_engine, make_sessions
@@ -109,6 +109,7 @@ def create_app(
     app.include_router(health.router)
     app.include_router(webhooks.router)
     app.include_router(incidents.router)
+    app.include_router(actions.router)
     app.include_router(runbooks.router)
     return app
 

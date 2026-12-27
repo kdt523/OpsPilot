@@ -5,7 +5,7 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 # The embedding model is baked in: pods need no download and start offline.
 COPY app/__init__.py app/config.py app/embeddings.py ./app/
-RUN .venv/bin/python -m app.embeddings /opt/fastembed
+RUN .venv/bin/python -m app.embeddings /opt/fastembed && chmod -R a+rX /opt/fastembed
 COPY alembic.ini ./
 COPY app ./app
 

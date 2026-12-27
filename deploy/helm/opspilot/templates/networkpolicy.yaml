@@ -1,0 +1,103 @@
+{{- if .Values.networkPolicies.enabled }}
+# Nothing gets in unless a rule below says so, and each app pod may only call what it needs.
+{{- $dns := `{ to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } } }], ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }] }` }}
+{{- $data := `{ to: [{ podSelector: { matchExpressions: [{ key: app, operator: In, values: [postgres, redis] }] } }], ports: [{ port: 5432 }, { port: 6379 }] }` }}
+{{- $https := `{ to: [{ ipBlock: { cidr: 0.0.0.0/0, except: [169.254.0.0/16] } }], ports: [{ port: 443 }] }` }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: default-deny-ingress }
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: data }
+spec:
+  podSelector: { matchExpressions: [{ key: app, operator: In, values: [postgres, redis] }] }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - { key: app, operator: In, values: [opspilot-api, opspilot-worker, opspilot-slackbot, opspilot-migrate] }
+      ports: [{ port: 5432 }, { port: 6379 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: api }
+spec:
+  podSelector: { matchLabels: { app: opspilot-api } }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        # Traefik
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } }
+        # Alertmanager and Prometheus
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: monitoring } }
+      ports: [{ port: 8000 }]
+  egress:
+    - {{ $dns }}
+    - {{ $data }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: worker }
+spec:
+  podSelector: { matchLabels: { app: opspilot-worker } }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: monitoring } } }]
+      ports: [{ port: 9000 }]
+  egress:
+    - {{ $dns }}
+    - {{ $data }}
+    # Gemini, Slack, GitHub, and the Kubernetes API through its Service
+    - {{ $https }}
+    # The Kubernetes API after the Service address was translated to the node (k3s)
+    - ports: [{ port: 6443 }]
+    - to: [{ podSelector: { matchLabels: { app: opspilot-probe } } }]
+      ports: [{ port: 8080 }]
+    - to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: monitoring } } }]
+      ports: [{ port: 9090 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: slackbot }
+spec:
+  podSelector: { matchLabels: { app: opspilot-slackbot } }
+  policyTypes: [Ingress, Egress]
+  egress:
+    - {{ $dns }}
+    - {{ $data }}
+    - {{ $https }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: migrate }
+spec:
+  podSelector: { matchLabels: { app: opspilot-migrate } }
+  policyTypes: [Ingress, Egress]
+  egress:
+    - {{ $dns }}
+    - {{ $data }}
+---
+# Even if the allowlist had a hole, the probe can only reach the namespaces the agent works on.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: probe }
+spec:
+  podSelector: { matchLabels: { app: opspilot-probe } }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector: { matchLabels: { app: opspilot-worker } }
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: monitoring } }
+      ports: [{ port: 8080 }]
+  egress:
+    - {{ $dns }}
+    - to:
+        {{- range splitList "," .Values.targetNamespaces }}
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: {{ trim . }} } }
+        {{- end }}
+{{- end }}

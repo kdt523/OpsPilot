@@ -17,7 +17,7 @@ from app.llm.base import DailyCapReached, FailedAttempt, LLMTurn, LLMUnavailable
 from app.tools.k8s_read import ClusterReader, k8s_tools
 from app.tools.registry import ToolRegistry
 from tests.fakes import NOW, FakeCluster, FakeLLM, deployment, diagnosis_args, event, pod, turn
-from tests.integration.helpers import actions, add_incident, load, steps
+from tests.integration.helpers import Rig, actions, add_incident, load, steps
 
 pytestmark = pytest.mark.integration
 
@@ -32,8 +32,11 @@ def submit(**overrides: Any) -> LLMTurn:
 class Result:
     """Everything a test wants to look at after an investigation."""
 
-    def __init__(self, incident: Incident, trace: Any, proposed: Any, llm: FakeLLM) -> None:
-        self.incident, self.steps, self.actions, self.llm = incident, trace, proposed, llm
+    def __init__(
+        self, incident: Incident, trace: Any, proposed: Any, llm: FakeLLM, rig: Rig
+    ) -> None:
+        self.incident, self.steps, self.actions = incident, trace, proposed
+        self.llm, self.rig = llm, rig
 
     def kinds(self) -> list[str]:
         return [s.kind for s in self.steps if s.kind in ("llm_call", "tool_call")]
@@ -59,18 +62,21 @@ def investigate(settings: Settings, sessions: Sessions) -> Any:
             row = await session.get_one(Incident, incident_id)
             await transition(session, row, IncidentStatus.INVESTIGATING)
             await session.commit()
+        rig = Rig(sessions)
         await Investigator(
             sessions,
             settings.model_copy(update=config),
             llm,
             ToolRegistry(k8s_tools(reader)),
             reader,
+            rig.flow,
         ).investigate(incident_id)
         return Result(
             await load(sessions, incident_id),
             await steps(sessions, incident_id),
             await actions(sessions, incident_id),
             llm,
+            rig,
         )
 
     return run
@@ -82,7 +88,7 @@ def outcome(result: Result) -> tuple[str, str | None]:
 
 async def test_1_investigates_and_diagnoses(investigate: Any) -> None:
     r = await investigate(turn(PODS), turn(EVENTS), submit())
-    assert outcome(r) == ("diagnosed", None)
+    assert outcome(r) == ("awaiting_approval", None)
     assert r.kinds() == ["llm_call", "tool_call", "llm_call", "tool_call", "llm_call"]
     i = r.incident
     assert (i.category, round(i.confidence, 2)) == ("image_pull", 0.93)
@@ -91,8 +97,9 @@ async def test_1_investigates_and_diagnoses(investigate: Any) -> None:
     tool_step = next(s for s in r.steps if s.tool == "list_pods")
     assert json.loads(tool_step.result_excerpt)["pods"][0]["name"] == "orders-1"
     [action] = r.actions
-    assert (action.tool, action.args) == ("rollout_undo", {"to_revision": 5})
-    assert (action.status, action.risk) == ("proposed", "denied")  # nothing is pre-approved
+    assert (action.tool, action.args) == ("rollout_undo", {"to_revision": 5, "from_revision": 6})
+    assert (action.status, action.risk) == ("awaiting_approval", "approval")
+    assert r.rig.executor.calls == []
     everything = json.dumps([s.result_excerpt for s in r.steps]) + json.dumps(r.llm.requests)
     assert "hunter2" not in everything and "[REDACTED]" in everything
 
@@ -100,7 +107,7 @@ async def test_1_investigates_and_diagnoses(investigate: Any) -> None:
 async def test_2_step_budget_forces_a_final_answer(investigate: Any) -> None:
     calls = [turn(("get_events", {"namespace": "demo", "involved_object": f"x{i}"})) for i in "ab"]
     r = await investigate(*calls, submit(), max_steps=2)
-    assert outcome(r) == ("diagnosed", None)
+    assert outcome(r) == ("awaiting_approval", None)
     history, tools = r.llm.requests[-1]
     assert tools == ["submit_diagnosis"]
     assert history[-1] == {"role": "user", "text": FORCE_FINAL}
@@ -120,7 +127,7 @@ async def test_2b_token_budget_and_oversized_turns(investigate: Any) -> None:
 
 async def test_3_one_repair(investigate: Any) -> None:
     r = await investigate(submit(confidence=1.7), submit())
-    assert outcome(r) == ("diagnosed", None)
+    assert outcome(r) == ("awaiting_approval", None)
     [(name, answer)] = r.llm.requests[1][0][-1]["results"]
     assert name == "submit_diagnosis" and "confidence" in answer["error"]
 
@@ -156,7 +163,7 @@ async def test_7_out_of_scope_actions_are_dropped(investigate: Any) -> None:
             ]
         )
     )
-    assert outcome(r) == ("diagnosed", None)
+    assert outcome(r) == ("awaiting_approval", None)
     notes = [s.result_excerpt for s in r.steps if "dropped action" in (s.result_excerpt or "")]
     assert notes == [
         "dropped action targeting kube-system/orders: outside incident scope",
@@ -209,5 +216,5 @@ async def test_target_resolution_is_saved(investigate: Any) -> None:
 
 async def test_redaction_may_exceed_field_limits(investigate: Any) -> None:
     r = await investigate(submit(root_cause="token=x " + "y" * 292))
-    assert outcome(r) == ("diagnosed", None)
+    assert outcome(r) == ("awaiting_approval", None)
     assert r.incident.root_cause.startswith("token=[REDACTED] ")

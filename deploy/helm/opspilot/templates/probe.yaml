@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: opspilot-probe
+  labels: { app: opspilot-probe, part-of: opspilot }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: opspilot-probe }
+  template:
+    metadata:
+      labels: { app: opspilot-probe, part-of: opspilot }
+      {{- include "opspilot.podAnnotations" . | nindent 6 }}
+    spec:
+      serviceAccountName: opspilot-app
+      automountServiceAccountToken: false
+      {{- include "opspilot.podSecurity" . | nindent 6 }}
+      containers:
+        - name: probe
+          image: {{ .Values.image.registry }}/opspilot-probe:{{ .Values.image.tag }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports: [{ name: http, containerPort: 8080 }]
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+          resources: {{- toYaml .Values.resources.probe | nindent 12 }}
+          {{- include "opspilot.containerSecurity" . | nindent 10 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: opspilot-probe
+  labels: { app: opspilot-probe, part-of: opspilot }
+spec:
+  selector: { app: opspilot-probe }
+  ports: [{ name: http, port: 8080, targetPort: http }]

@@ -15,7 +15,7 @@ from pydantic import ValidationError
 from sqlalchemy import update
 
 from app import metrics
-from app.actions.flow import decide_and_act, escalate
+from app.actions.flow import Flow
 from app.agent.budgets import Budgets
 from app.agent.context import (
     TargetNotFound,
@@ -84,6 +84,7 @@ class Investigator:
         llm: LLMClient,
         tools: ToolRegistry,
         cluster: ClusterReader,
+        flow: Flow,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self._sessions = sessions
@@ -91,6 +92,7 @@ class Investigator:
         self._llm = llm
         self._tools = tools
         self._cluster = cluster
+        self._flow = flow
         self._clock = clock
         self._system = load_prompt("system.md")
         self._repair = load_prompt("repair.md").strip()
@@ -103,7 +105,7 @@ class Investigator:
         try:
             alert.deployment = await resolve_deployment(alert, self._cluster)
         except TargetNotFound:
-            await escalate(self._sessions, incident_id, EscalationReason.TARGET_NOT_FOUND)
+            await self._flow.escalate(incident_id, EscalationReason.TARGET_NOT_FOUND)
             return
         if alert.deployment != incident.deployment:
             async with self._sessions() as session:
@@ -114,6 +116,7 @@ class Investigator:
                 )
                 await session.commit()
 
+        seen_revision = await self._revision(alert.namespace, alert.deployment)
         first = await build_first_message(alert, self._cluster)
         run = _Run(
             incident_id=incident_id,
@@ -124,17 +127,27 @@ class Investigator:
         try:
             diagnosis = await self._loop(run)
         except DailyCapReached:
-            await escalate(self._sessions, incident_id, EscalationReason.LLM_DAILY_CAP)
+            await self._flow.escalate(incident_id, EscalationReason.LLM_DAILY_CAP)
             return
         except LLMUnavailable as exc:
             await self._record_failures(incident_id, exc.failed_attempts)
-            await escalate(self._sessions, incident_id, EscalationReason.LLM_UNAVAILABLE)
+            await self._flow.escalate(incident_id, EscalationReason.LLM_UNAVAILABLE)
             return
         if isinstance(diagnosis, EscalationReason):
-            await escalate(self._sessions, incident_id, diagnosis)
+            await self._flow.escalate(incident_id, diagnosis)
             return
         diagnosis = await self._save(run, alert.deployment, diagnosis)
-        await decide_and_act(self._sessions, self._settings, incident_id, diagnosis)
+        await self._flow.decide_and_act(incident_id, diagnosis, seen_revision)
+
+    async def _revision(self, namespace: str, deployment: str | None) -> int | None:
+        """The target's revision before the model looks at anything."""
+        if deployment is None:
+            return None
+        try:
+            state = await self._cluster.deployment_state(namespace, deployment)
+        except K8sError:
+            return None
+        return state[1] if state else None
 
     # ── the loop ──
 

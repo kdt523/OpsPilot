@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Annotated, Any, Self
+from typing import Annotated, Any, Literal, Self
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -125,6 +125,12 @@ class ActionOut(BaseModel):
     executed_at: datetime | None
     result: dict[str, Any] | None
     error: str | None
+
+
+class DecisionIn(BaseModel):
+    """Body of POST /api/actions/{id}/decision."""
+
+    decision: Literal["approved", "rejected"]
 
 
 class IncidentDetail(IncidentSummary):

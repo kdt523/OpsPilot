@@ -62,7 +62,13 @@ def _age(moment: datetime | None, now: datetime) -> str | None:
     return humanize((now - moment).total_seconds()) if moment else None
 
 
-def _revision(obj: Any) -> int:
+def owned_by(obj: Any, owner: Any) -> bool:
+    """True if `owner` controls `obj` (matched by uid, so a recreated owner does not count)."""
+    return any(r.uid == owner.metadata.uid for r in obj.metadata.owner_references or [])
+
+
+def revision_of(obj: Any) -> int:
+    """The rollout revision of a Deployment or ReplicaSet, 0 if it has none yet."""
     return int((obj.metadata.annotations or {}).get(REVISION, 0))
 
 
@@ -121,6 +127,15 @@ def lenient_client(configuration: Any) -> Any:
     return client.ApiClient(configuration)
 
 
+def api_client() -> Any:
+    """In-cluster credentials, or the local kubeconfig when run outside a pod."""
+    try:
+        config.load_incluster_config()
+    except config.ConfigException:
+        config.load_kube_config()
+    return lenient_client(client.Configuration.get_default_copy())
+
+
 # ───────────────────────────────── the reader ─────────────────────────────────
 
 
@@ -143,12 +158,8 @@ class ClusterReader:
 
     @classmethod
     def from_environment(cls, namespaces: list[str]) -> ClusterReader:
-        """In-cluster config, or the local kubeconfig when run outside a pod."""
-        try:
-            config.load_incluster_config()
-        except config.ConfigException:
-            config.load_kube_config()
-        api = lenient_client(client.Configuration.get_default_copy())
+        """Connect with the pod's service account or the local kubeconfig."""
+        api = api_client()
         return cls(
             client.CoreV1Api(api), client.AppsV1Api(api), client.EventsV1Api(api), namespaces
         )
@@ -214,6 +225,35 @@ class ClusterReader:
                 return None
             raise
         return _owner(rs, "Deployment")
+
+    # ── facts for the policy engine and the verifier ──
+
+    async def deployment_state(self, namespace: str, name: str) -> tuple[int, int] | None:
+        """(desired replicas, current revision), or None when the deployment does not exist."""
+        try:
+            dep = await self._deployment(namespace, name)
+        except K8sError as exc:
+            if exc.not_found:
+                return None
+            raise
+        return dep.spec.replicas or 0, revision_of(dep)
+
+    async def rollout_problem(self, namespace: str, name: str) -> str | None:
+        """None when the rollout is complete and every replica is available."""
+        dep = await self._deployment(namespace, name)
+        want, status = dep.spec.replicas or 0, dep.status
+        if want == 0:
+            return f"{name} is scaled to zero"
+        if (status.observed_generation or 0) < (dep.metadata.generation or 0):
+            return f"rollout of {name} not observed yet"
+        updated, total = status.updated_replicas or 0, status.replicas or 0
+        available = status.available_replicas or 0
+        if not (updated == total == available == want) or status.unavailable_replicas:
+            return (
+                f"rollout of {name}: {want} wanted, {updated} updated, "
+                f"{total} running, {available} available"
+            )
+        return None
 
     # ── tools ──
 
@@ -372,12 +412,8 @@ class ClusterReader:
         sets = (
             await self._call("replicasets", self._apps.list_namespaced_replica_set, namespace)
         ).items
-        owned = [
-            rs
-            for rs in sets
-            if any(ref.uid == dep.metadata.uid for ref in rs.metadata.owner_references or [])
-        ]
-        owned.sort(key=_revision, reverse=True)
+        owned = [rs for rs in sets if owned_by(rs, dep)]
+        owned.sort(key=revision_of, reverse=True)
         now = self._now()
         revisions = []
         for i, rs in enumerate(owned[:limit]):
@@ -385,7 +421,7 @@ class ClusterReader:
             containers = rs.spec.template.spec.containers
             revisions.append(
                 {
-                    "revision": _revision(rs),
+                    "revision": revision_of(rs),
                     "created": iso(rs.metadata.creation_timestamp),
                     "age": _age(rs.metadata.creation_timestamp, now),
                     "images": [c.image for c in containers],
@@ -403,7 +439,7 @@ class ClusterReader:
         return {
             "ok": True,
             "deployment": deployment,
-            "current_revision": _revision(dep),
+            "current_revision": revision_of(dep),
             "revisions": revisions,
         }
 

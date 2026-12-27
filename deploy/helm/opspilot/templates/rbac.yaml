@@ -10,7 +10,7 @@ kind: ServiceAccount
 metadata:
   name: opspilot-worker
 ---
-# Read-only. The write Role in the demo namespace arrives with the executor (Phase 4).
+# Read access to the whole cluster, but no Secrets and no ConfigMaps.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
@@ -33,3 +33,32 @@ metadata:
 roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: opspilot-read }
 subjects:
   - { kind: ServiceAccount, name: opspilot-worker, namespace: {{ .Release.Namespace }} }
+{{- range splitList "," .Values.targetNamespaces }}
+{{- $ns := trim . }}
+---
+# The three remediations, only in {{ $ns }}. No create, no delete, no other kind of object.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: opspilot-write
+  namespace: {{ $ns }}
+rules:
+  - apiGroups: [apps]
+    resources: [deployments]
+    verbs: [get, patch]
+  - apiGroups: [apps]
+    resources: [deployments/scale]
+    verbs: [get, patch, update]
+  - apiGroups: [apps]
+    resources: [replicasets]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: opspilot-write
+  namespace: {{ $ns }}
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: opspilot-write }
+subjects:
+  - { kind: ServiceAccount, name: opspilot-worker, namespace: {{ $.Release.Namespace }} }
+{{- end }}
