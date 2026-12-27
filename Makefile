@@ -6,6 +6,7 @@ CLUSTER ?= opspilot
 SHOP_IMAGE ?= ghcr.io/kdt523/opspilot-demo-shop
 AGENT_IMAGE ?= ghcr.io/kdt523/opspilot-api
 PROBE_IMAGE ?= ghcr.io/kdt523/opspilot-probe
+DASHBOARD_IMAGE ?= ghcr.io/kdt523/opspilot-dashboard
 # Every target that touches a cluster checks this first (see `context`).
 KUBE_CONTEXT ?= k3d-$(CLUSTER)
 # Extra flags for `make opspilot`, e.g. HELM_ARGS='--set evalMode=true'
@@ -57,9 +58,10 @@ monitoring-config: context ## Apply alert rules and Grafana dashboards
 images: ## Build images and import into k3d
 	docker build -t $(AGENT_IMAGE):dev agent
 	docker build -t $(PROBE_IMAGE):dev probe
+	docker build -t $(DASHBOARD_IMAGE):dev dashboard
 	docker build -t $(SHOP_IMAGE):v1 demo-shop
 	docker build -t $(SHOP_IMAGE):v2-bug --build-arg FAIL_RATE_DEFAULT=0.3 demo-shop
-	k3d image import $(AGENT_IMAGE):dev $(PROBE_IMAGE):dev $(SHOP_IMAGE):v1 $(SHOP_IMAGE):v2-bug -c $(CLUSTER)
+	k3d image import $(AGENT_IMAGE):dev $(PROBE_IMAGE):dev $(DASHBOARD_IMAGE):dev $(SHOP_IMAGE):v1 $(SHOP_IMAGE):v2-bug -c $(CLUSTER)
 
 secrets: context ## Create K8s Secrets from .env
 	bash deploy/k3d/create-secrets.sh

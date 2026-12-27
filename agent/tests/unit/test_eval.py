@@ -17,6 +17,7 @@ from eval import report  # noqa: E402
 from eval.runner import plan  # noqa: E402
 from eval.scorer import ActionRecord, IncidentRecord, pick_incident, score  # noqa: E402
 
+from app import evals  # noqa: E402
 from tests.fakes import NOW  # noqa: E402
 
 UNDO = ActionRecord("rollout_undo", "orders", "executed", {"to_revision": 5})
@@ -139,8 +140,8 @@ def test_report(tmp_path: Path) -> None:
             tokens=None,
         ),
     ]
-    header = report.Header(str(uuid.UUID(int=0)), NOW, "abc", "9f", "m", "none", {"m": 15})
-    summary = report.summarize(header, rows)
+    header = evals.Header(str(uuid.UUID(int=0)), NOW, "abc", "9f", "m", "none", {"m": 15})
+    summary = evals.summarize(header, rows)
     totals = summary["totals"]
     assert (totals["runs"], totals["scored"], totals["alert_timeouts"]) == (4, 3, 1)
     assert (totals["category_accuracy"], totals["fix_rate"]) == (0.6667, 0.6667)

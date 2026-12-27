@@ -250,6 +250,22 @@ async def test_stats(api: Any, sessions: Sessions, redis: Any) -> None:
     assert body["latest_eval"]["run_id"] == str(run)
     assert (body["latest_eval"]["runs"], body["latest_eval"]["category_accuracy"]) == (2, 0.5)
 
+    listed = (await api.get("/api/evals")).json()
+    assert [(r["run_id"], r["scored"], r["fix_rate"]) for r in listed] == [(str(run), 2, 0.5)]
+    detail = (await api.get(f"/api/evals/{run}")).json()
+    assert detail["totals"]["category_accuracy"] == 0.5
+    assert [s["scenario"] for s in detail["per_scenario"]] == ["oom"]
+    assert [a["fixed"] for a in detail["attempts"]] == [True, False]
+    assert (await api.get(f"/api/evals/{uuid.uuid4()}")).status_code == 404
+
+
+async def test_open_filter(api: Any, sessions: Sessions) -> None:
+    waiting = await add_incident(sessions, status="awaiting_approval")
+    await add_incident(sessions, status="resolved", resolved_at=utcnow(), fingerprint="other")
+    items = (await api.get("/api/incidents?status=open")).json()["items"]
+    assert [i["id"] for i in items] == [str(waiting)]
+    assert (await api.get("/api/incidents?status=nope")).status_code == 422
+
 
 async def test_readyz(api: Any, settings: Settings, redis: Any) -> None:
     assert (await api.get("/readyz")).status_code == 200

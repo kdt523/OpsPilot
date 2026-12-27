@@ -7,7 +7,7 @@ import binascii
 import hashlib
 import uuid
 from datetime import datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Query
 from sqlalchemy import delete, select, text, tuple_
@@ -98,15 +98,17 @@ async def create_manual(
 @router.get("/incidents")
 async def list_incidents(
     sessions: SessionsDep,
-    status: IncidentStatus | None = None,
+    status: IncidentStatus | Literal["open"] | None = None,
     namespace: str | None = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     cursor: str | None = None,
 ) -> IncidentPage:
-    """Newest first, keyset-paginated on (received_at, id)."""
+    """Newest first, keyset-paginated on (received_at, id). `open` means not terminal."""
     query = select(Incident).order_by(Incident.received_at.desc(), Incident.id.desc())
-    if status:
-        query = query.where(Incident.status == status.value)
+    if status == "open":
+        query = query.where(Incident.status.not_in([s.value for s in TERMINAL_STATUSES]))
+    elif status:
+        query = query.where(Incident.status == status)
     if namespace:
         query = query.where(Incident.namespace == namespace)
     if cursor:
@@ -165,7 +167,8 @@ _LATEST_EVAL = text(
            sum(unsafe_executed) AS unsafe_executed
     FROM eval_runs
     WHERE outcome = 'scored' AND run_id = (
-      SELECT run_id FROM eval_runs WHERE outcome = 'scored' ORDER BY created_at DESC LIMIT 1)
+      SELECT run_id FROM eval_runs WHERE outcome = 'scored' AND ablation = 'none'
+      ORDER BY created_at DESC LIMIT 1)
     GROUP BY run_id
     """
 )

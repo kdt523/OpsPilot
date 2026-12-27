@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: opspilot-dashboard
+  labels: { app: opspilot-dashboard, part-of: opspilot }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: opspilot-dashboard }
+  template:
+    metadata:
+      labels: { app: opspilot-dashboard, part-of: opspilot }
+      {{- include "opspilot.podAnnotations" . | nindent 6 }}
+    spec:
+      serviceAccountName: opspilot-app
+      automountServiceAccountToken: false
+      {{- include "opspilot.podSecurity" . | nindent 6 }}
+      containers:
+        - name: dashboard
+          image: {{ .Values.image.registry }}/opspilot-dashboard:{{ .Values.image.tag }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports: [{ name: http, containerPort: 8080 }]
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+          resources: {{- toYaml .Values.resources.dashboard | nindent 12 }}
+          {{- include "opspilot.containerSecurity" . | nindent 10 }}
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: {} }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: opspilot-dashboard
+  labels: { app: opspilot-dashboard, part-of: opspilot }
+spec:
+  selector: { app: opspilot-dashboard }
+  ports: [{ name: http, port: 8080, targetPort: http }]

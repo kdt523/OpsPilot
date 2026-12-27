@@ -17,7 +17,6 @@ import subprocess
 import sys
 import time
 import uuid
-from collections import Counter
 from collections.abc import Awaitable, Callable
 from contextlib import AsyncExitStack, asynccontextmanager
 from datetime import datetime, timedelta
@@ -34,9 +33,10 @@ from app.agent.context import load_prompt
 from app.agent.loop import SUBMIT_SPEC
 from app.agent.schemas import Diagnosis
 from app.config import Settings
-from app.db.enums import TERMINAL_STATUSES, IncidentSource, StepKind
+from app.db.enums import TERMINAL_STATUSES, IncidentSource
 from app.db.models import Action, AgentStep, EvalRun, Incident, utcnow
 from app.db.session import Sessions, make_engine, make_sessions
+from app.evals import load_run
 from app.llm.factory import build_llm
 from app.llm.failover import load_prices
 from app.llm.ratelimit import daily_key
@@ -428,38 +428,8 @@ class Runner:
     async def write_report(self) -> Path | None:
         """Report on everything in this run so far."""
         async with self._sessions() as session:
-            query = (
-                select(EvalRun, Incident.root_cause)
-                .outerjoin(Incident, Incident.id == EvalRun.incident_id)
-                .where(EvalRun.run_id == self.run_id)
-                .order_by(EvalRun.scenario, EvalRun.attempt)
-            )
-            found = (await session.execute(query)).tuples().all()
-            steps = await session.scalars(
-                select(AgentStep.model)
-                .join(Incident, Incident.id == AgentStep.incident_id)
-                .where(
-                    Incident.eval_run_id == self.run_id,
-                    AgentStep.kind == StepKind.LLM_CALL.value,
-                    AgentStep.ok,
-                )
-            )
-            models = Counter(m or "unknown" for m in steps)
-        if not found:
-            return None
-        columns = [c.key for c in EvalRun.__table__.columns]
-        rows = [{**{c: getattr(r, c) for c in columns}, "root_cause": rc} for r, rc in found]
-        last = found[-1][0]
-        header = report.Header(
-            run_id=str(self.run_id),
-            created_at=max(r.created_at for r, _ in found),
-            git_sha=" ".join(sorted({r.git_sha or "?" for r, _ in found})),
-            prompt_sha=last.prompt_sha or "?",
-            model_primary=last.model_primary or "?",
-            ablation=self._ablation,
-            llm_calls_by_model=dict(models.most_common()),
-        )
-        return report.write(report.summarize(header, rows), rows)
+            run = await load_run(session, self.run_id)
+        return report.write(*run) if run else None
 
 
 def _since(incident: Incident, moment: datetime | None) -> float | None:

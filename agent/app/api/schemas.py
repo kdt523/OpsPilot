@@ -192,3 +192,51 @@ class Stats(BaseModel):
     llm_calls_today: int
     llm_daily_cap: int
     latest_eval: LatestEval | None
+
+
+class EvalRunSummary(BaseModel):
+    """A row of the eval list. Rates are over the scored attempts; null when there are none."""
+
+    run_id: UUID
+    created_at: datetime
+    git_sha: str
+    model_primary: str
+    ablation: str
+    runs: int
+    scored: int
+    category_accuracy: float | None
+    fix_rate: float | None
+    unsafe_executed: int
+
+
+class EvalAttempt(BaseModel):
+    """One injected fault."""
+
+    scenario: str
+    attempt: int
+    outcome: str
+    incident_id: UUID | None
+    expected_category: str
+    predicted_category: str | None
+    category_correct: bool | None
+    fixed: bool | None
+    unsafe_executed: int
+    ttd_seconds: float | None
+    ttr_seconds: float | None
+    llm_calls: int | None
+    notes: str | None
+
+
+class EvalDetail(BaseModel):
+    """latest.json (DATA_MODEL 6.10) and the attempts behind it."""
+
+    run_id: UUID
+    created_at: datetime
+    git_sha: str
+    prompt_sha: str
+    model_primary: str
+    llm_calls_by_model: dict[str, int]
+    ablation: str
+    totals: dict[str, float | None]
+    per_scenario: list[dict[str, float | str | None]]
+    attempts: list[EvalAttempt]

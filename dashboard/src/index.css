@@ -1,1 +1,37 @@
 @import "tailwindcss";
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+  }
+  body {
+    @apply bg-neutral-50 text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-blue-600 dark:outline-blue-400;
+  }
+}
+
+/* Browsers disagree on how a <meter> looks. */
+.confidence {
+  appearance: none;
+  width: 8rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  overflow: hidden;
+  background: light-dark(#d9e6f8, #17304d);
+}
+.confidence::-webkit-meter-bar {
+  height: 0.5rem;
+  border: 0;
+  background: transparent;
+}
+.confidence::-webkit-meter-optimum-value {
+  background: light-dark(#257de0, #338ced);
+}
+.confidence::-moz-meter-bar {
+  background: light-dark(#257de0, #338ced);
+}
