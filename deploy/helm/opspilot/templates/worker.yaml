@@ -32,8 +32,10 @@ spec:
             periodSeconds: 15
           resources: {{- toYaml .Values.resources.worker | nindent 12 }}
           {{- include "opspilot.containerSecurity" . | nindent 10 }}
-          volumeMounts: [{ name: tmp, mountPath: /tmp }]
-      volumes: [{ name: tmp, emptyDir: {} }]
+          {{- include "opspilot.volumes" . | nindent 10 }}
+      volumes:
+        - { name: tmp, emptyDir: {} }
+        - { name: runbooks, configMap: { name: opspilot-runbooks } }
 ---
 apiVersion: v1
 kind: Service

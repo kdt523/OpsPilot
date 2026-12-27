@@ -8,6 +8,7 @@ __pycache__/
 .coverage
 node_modules/
 dashboard/dist/
+deploy/helm/opspilot/files/
 terraform.tfstate*
 .terraform/
 *.tfvars

@@ -42,6 +42,14 @@ alertmanager:
           # Severity filter: kube-prometheus-stack's own info/none alerts (InfoInhibitor,
           # CPUThrottlingHigh) are not incidents and would use up the daily LLM budget.
           matchers: ['namespace="demo"', 'severity=~"warning|critical"']
+    # One fault, one investigation: the specific alert silences its side effects.
+    inhibit_rules:
+      - source_matchers: ['alertname="PodOOMKilled"']
+        target_matchers: ['alertname=~"PodNotHealthy|DeploymentReplicasUnavailable"']
+        equal: [namespace, deployment]
+      - source_matchers: ['alertname="PodNotHealthy"']
+        target_matchers: ['alertname="DeploymentReplicasUnavailable"']
+        equal: [namespace, deployment]
     receivers:
       - name: "null"
       - name: opspilot

@@ -14,7 +14,10 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy
-      - run: uv run pytest -q --cov=app
+      - uses: actions/cache@v4
+        with: { path: ~/.cache/fastembed, key: fastembed-bge-small-en-v1.5 }
+      - run: uv run python -m app.embeddings ~/.cache/fastembed
+      - run: uv run pytest -q --cov=app --cov-fail-under=75
         env: { OPSPILOT_LLM_MODE: replay }
   go:
     runs-on: ubuntu-latest
@@ -51,5 +54,6 @@ jobs:
       - uses: azure/setup-helm@v4
       - run: helm lint deploy/helm/demo-shop
       - run: helm template demo deploy/helm/demo-shop > /dev/null
+      - run: make chart-files
       - run: helm lint deploy/helm/opspilot -f deploy/helm/opspilot/values-local.yaml
       - run: helm template opspilot deploy/helm/opspilot -f deploy/helm/opspilot/values-local.yaml > /dev/null

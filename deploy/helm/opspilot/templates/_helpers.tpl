@@ -18,9 +18,18 @@ securityContext:
 {{- end -}}
 
 {{- define "opspilot.podAnnotations" -}}
-{{- if .Values.restartOnUpgrade }}
-annotations: { opspilot/rolled-at: {{ now | date "2006-01-02T15:04:05Z07:00" | quote }} }
-{{- end }}
+annotations:
+  # New runbooks restart the pods, and the worker indexes them on startup.
+  opspilot/runbooks: {{ (.Files.Glob "files/runbooks/*.md").AsConfig | sha256sum | trunc 16 | quote }}
+  {{- if .Values.restartOnUpgrade }}
+  opspilot/rolled-at: {{ now | date "2006-01-02T15:04:05Z07:00" | quote }}
+  {{- end }}
+{{- end -}}
+
+{{- define "opspilot.volumes" -}}
+volumeMounts:
+  - { name: tmp, mountPath: /tmp }
+  - { name: runbooks, mountPath: /runbooks, readOnly: true }
 {{- end -}}
 
 {{/* Secrets come from `make secrets` (local) or SSM (cloud); plain settings override them here. */}}

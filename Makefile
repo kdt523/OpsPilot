@@ -12,7 +12,7 @@ define stub
 	@echo "[stub] $(1): implemented in Phase $(2)"
 endef
 
-.PHONY: help context tools-check cluster-up cluster-down monitoring images secrets demo-shop opspilot up down \
+.PHONY: help context chart-files model tools-check cluster-up cluster-down monitoring images secrets demo-shop opspilot up down \
         chaos reset eval eval-smoke test test-python test-go test-dashboard logs port-forward
 
 help: ## List targets
@@ -63,7 +63,15 @@ demo-shop: context ## Helm install demo-shop baseline
 	kubectl create namespace demo --dry-run=client -o yaml | kubectl apply -f -
 	helm upgrade --install demo-shop deploy/helm/demo-shop -n demo --wait --timeout 5m
 
-opspilot: context ## Helm install OpsPilot
+# Helm can only read files inside the chart, so the runbooks are copied in (git-ignored).
+chart-files:
+	@rm -rf deploy/helm/opspilot/files && mkdir -p deploy/helm/opspilot/files/runbooks
+	@cp runbooks/*.md deploy/helm/opspilot/files/runbooks/
+
+model: ## Download the embedding model used by the tests (65 MB, once)
+	cd agent && uv run python -m app.embeddings "$$HOME/.cache/fastembed"
+
+opspilot: context chart-files ## Helm install OpsPilot
 	helm upgrade --install opspilot deploy/helm/opspilot -n opspilot --create-namespace \
 	  -f deploy/helm/opspilot/values-local.yaml --wait --timeout 5m
 
@@ -87,7 +95,7 @@ eval-smoke: ## Smoke eval (Phase 5)
 
 test: test-python test-go test-dashboard ## Everything
 
-test-python:
+test-python: model
 	cd agent && uv sync --quiet && uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest -q
 	cd demo-shop && uv sync --quiet && uv run ruff check . && uv run pytest -q
 

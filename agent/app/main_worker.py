@@ -13,6 +13,7 @@ import time
 import uuid
 from collections.abc import Awaitable, Callable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from typing import Any
 
 import structlog
@@ -28,11 +29,13 @@ from app.db.enums import TERMINAL_STATUSES, EscalationReason, IncidentStatus
 from app.db.models import Incident
 from app.db.session import Sessions, is_unavailable, make_engine, make_sessions
 from app.db.transitions import transition
+from app.embeddings import make_embedder
 from app.llm.factory import build_llm
 from app.logging import configure_logging, get_logger
 from app.tools.k8s_read import ClusterReader, k8s_tools
 from app.tools.metrics import metrics_tool
 from app.tools.registry import ToolRegistry
+from app.tools.runbooks import KnowledgeBase, runbooks_tool
 
 log = get_logger(__name__)
 
@@ -56,11 +59,13 @@ class Worker:
         redis: Any,
         investigate: Callable[[uuid.UUID], Awaitable[None]],
         consumer: str,
+        prepare: Callable[[], Awaitable[Any]] | None = None,
     ) -> None:
         self._sessions = sessions
         self._redis = redis
         self._investigate = investigate
         self._consumer = consumer
+        self._prepare = prepare
         self._slots = asyncio.Semaphore(MAX_CONCURRENT_INVESTIGATIONS)
         self._running: set[asyncio.Task[None]] = set()
         self._incidents: set[uuid.UUID] = set()  # being investigated by this process
@@ -204,6 +209,7 @@ class Worker:
         """Run until `stopping` is set, then let in-flight investigations finish."""
         await self._supervise("schema", self._wait_for_schema)
         await self._supervise("groups", self._ensure_groups_once)
+        await self._supervise("prepare", self._prepare_once)
         loops = [
             asyncio.create_task(self._supervise(name, loop))
             for name, loop in (
@@ -230,6 +236,17 @@ class Worker:
                     return
             log.info("waiting_for_schema")
             await self._sleep(RETRY_S)
+
+    async def _prepare_once(self) -> None:
+        """Index the runbooks. The agent also works without them, so a failure is not fatal."""
+        if self._prepare is None:
+            return
+        try:
+            await self._prepare()
+        except Exception as exc:
+            if is_unavailable(exc):
+                raise
+            log.exception("prepare_failed")
 
     async def _ensure_groups_once(self) -> None:
         await queue.ensure_groups(self._redis)
@@ -326,10 +343,17 @@ async def main(settings: Settings | None = None) -> None:
     redis = queue.make_redis(settings)
     namespaces = settings.target_namespace_list
     cluster = ClusterReader.from_environment(namespaces)
-    tools = ToolRegistry([*k8s_tools(cluster), metrics_tool(settings.prometheus_url, namespaces)])
+    knowledge = KnowledgeBase(sessions, make_embedder(settings), Path(settings.runbooks_dir))
+    tools = ToolRegistry(
+        [
+            *k8s_tools(cluster),
+            metrics_tool(settings.prometheus_url, namespaces),
+            runbooks_tool(knowledge),
+        ]
+    )
     investigator = Investigator(sessions, settings, build_llm(settings, redis), tools, cluster)
     consumer = os.environ.get("HOSTNAME") or f"worker-{uuid.uuid4().hex[:8]}"
-    worker = Worker(sessions, redis, investigator.investigate, consumer)
+    worker = Worker(sessions, redis, investigator.investigate, consumer, knowledge.reindex)
 
     loop = asyncio.get_running_loop()
     for sig in (signal.SIGTERM, signal.SIGINT):

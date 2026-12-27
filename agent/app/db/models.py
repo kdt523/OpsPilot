@@ -179,7 +179,7 @@ class Action(Base):
 
 
 class RunbookChunk(Base):
-    """One `##` section of a runbook with its embedding (filled in Phase 3)."""
+    """One `##` section of a runbook with its embedding."""
 
     __tablename__ = "runbook_chunks"
     __table_args__ = (

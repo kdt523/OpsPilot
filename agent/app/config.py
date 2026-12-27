@@ -48,6 +48,8 @@ class Settings(BaseSettings):
     auto_approve: bool = False
     verify_seconds: int = 180
     public_url: str = "http://localhost:8080"
+    runbooks_dir: str = "/runbooks"
+    embedding_cache: str = ""  # directory holding the fastembed model; baked into the image
     dev_mode: bool = False  # serves /api/docs and allows the Vite dev origin
 
     @property

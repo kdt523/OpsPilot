@@ -1,0 +1,11 @@
+{{- $files := .Files.Glob "files/runbooks/*.md" }}
+{{- if not $files }}
+{{- fail "no runbooks in the chart: run `make chart-files` first (helm cannot read files outside the chart)" }}
+{{- end }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: opspilot-runbooks
+  labels: { part-of: opspilot }
+data:
+{{ $files.AsConfig | indent 2 }}
