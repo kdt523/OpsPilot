@@ -20,6 +20,6 @@ workers or people act at once.
 
 | Decision | Why |
 | --- | --- |
-| Cooldown: within five minutes of a restart or rollback, other incidents on that deployment only verify. | One fault raises several alerts. The late ones are investigated on old evidence, and twice in the first eval round they undid the repair. Checking instead of escalating keeps the second incident from asking a human about something that is already fixed. |
+| Cooldown: within five minutes of a restart or rollback, other incidents on that deployment only verify. | One fault raises several alerts. The late ones are investigated on old evidence, and twice in the first eval round they undid the repair. The cooldown ends early when the deployment is changed again: that is a new fault. Checking instead of escalating keeps the second incident from asking a human about something that is already fixed. |
 | A revision whose rollback resolved an incident is known to be bad and is never a target. If the model names one, the newest other revision is used, and the reason says so. | After a repair, "the previous revision" is the broken one. Rollbacks of incidents that were *not* resolved do not count, so a mistaken rollback can be undone. |
 | The target revision is resolved before the approval, and a revision that is gone fails the action. | The spec falls back to the previous revision silently. Then something else runs than what was approved. |

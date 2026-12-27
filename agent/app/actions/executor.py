@@ -87,7 +87,7 @@ class Executor:
             name,
             [{"op": "add", "path": "/spec/template/metadata/annotations", "value": annotations}],
         )
-        return ExecResult(True, {"restarted_at": now})
+        return ExecResult(True, {"restarted_at": now, "from_revision": revision_of(current)})
 
     def _undo(self, namespace: str, name: str, args: dict[str, Any]) -> ExecResult:
         current = self._read(namespace, name)

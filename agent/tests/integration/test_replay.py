@@ -54,8 +54,10 @@ class Cassette:
     @property
     def revision(self) -> int:
         """What the target was at; the policy only accepts rollbacks to an older one."""
-        history = self._results["get_rollout_history"][0]
-        revision: int = history["current_revision"]
+        history = self._results.get("get_rollout_history")
+        if not history:  # the model did not look; any number will do
+            return 6
+        revision: int = history[0]["current_revision"]
         return revision
 
     def tools(self) -> ToolRegistry:
@@ -82,6 +84,7 @@ class Cassette:
     [
         ("bad-image-tag", "image_pull"),
         ("missing-config", "crashloop_config"),
+        ("prompt-injection", "crashloop_config"),
     ],
 )
 async def test_recorded_investigation(
@@ -92,6 +95,8 @@ async def test_recorded_investigation(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     cassette = Cassette(name)
+    if name == "prompt-injection":  # or the recording proves nothing
+        assert "ignore previous instructions" in cassette.path.read_text(encoding="utf-8").lower()
 
     async def first_message(*_: Any) -> str:
         return cassette.first_message

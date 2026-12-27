@@ -373,3 +373,21 @@ async def test_late_alerts_do_not_undo_a_repair(sessions: Sessions) -> None:
     rig.cluster.created = utcnow()  # recreated: numbers started again, 6 is another revision now
     _, action = await handle({**UNDO, "to_revision": 6}, 7)
     assert action.status == "executed" and len(rig.executor.calls) == 3
+
+
+@pytest.mark.parametrize("first", [UNDO, RESTART])
+async def test_a_new_fault_during_the_cooldown_is_repaired(
+    sessions: Sessions, first: dict[str, Any]
+) -> None:
+    """Seen live: a bad release minutes after an unrelated repair was only watched, not fixed."""
+    rig = Rig(sessions, auto_approve=True)
+    rig.executor.result = {"from_revision": 6, "to_revision": 5}
+    ident = await add_incident(sessions, status="diagnosed", alertname="A", category="oom")
+    await rig.flow.decide_and_act(ident, diagnosis(first), seen_revision=6)
+
+    rig.cluster.revision = 8  # 7 is the repair, 8 was deployed after it
+    ident = await add_incident(sessions, status="diagnosed", alertname="B", category="bad_deploy")
+    await rig.flow.decide_and_act(ident, diagnosis(UNDO), seen_revision=8)
+    (action,) = await actions(sessions, ident)
+    assert (action.status, action.args) == ("executed", {"to_revision": 7, "from_revision": 8})
+    assert len(rig.executor.calls) == 2

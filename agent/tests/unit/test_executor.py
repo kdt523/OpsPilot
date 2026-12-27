@@ -112,7 +112,7 @@ async def test_restart_keeps_other_annotations() -> None:
     api = cluster()
     api.deployments[0].spec.template.metadata.annotations = {"team": "shop"}
     result = await run(api, RESTART)
-    assert result.detail == {"restarted_at": "2026-10-03T10:17:40Z"}
+    assert result.detail == {"restarted_at": "2026-10-03T10:17:40Z", "from_revision": 6}
     [(_, _, [change])] = api.patches
     assert change["value"] == {"team": "shop", RESTARTED_AT: "2026-10-03T10:17:40Z"}
 

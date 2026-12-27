@@ -248,7 +248,7 @@ class Flow:
             target = rollback_target(args.pop("to_revision", None), facts)
             args |= {"to_revision": target} if target is not None else {}
         request = ActionRequest(tool.value, proposed.namespace, proposed.deployment, args)
-        if recent := await self._recent_change(session, incident, proposed):
+        if recent := await self._recent_change(session, incident, proposed, facts):
             decision = Decision(Risk.AUTO, recent)
             args = {CHECK_ONLY: True}
         else:
@@ -298,12 +298,13 @@ class Flow:
         return action
 
     async def _recent_change(
-        self, session: AsyncSession, incident: Incident, proposed: ProposedAction
+        self, session: AsyncSession, incident: Incident, proposed: ProposedAction, facts: Facts
     ) -> str | None:
         """Why this action must not run: another incident has just changed the deployment.
 
         Late alerts of a fault arrive after its repair. The evidence still shows the fault, and
-        the "previous revision" is by then the broken one.
+        the "previous revision" is by then the broken one. If the deployment was changed again
+        since the repair, this is a new fault and needs a repair of its own.
         """
         if proposed.tool is ActionTool.SCALE:  # sets a number, so repeating it is harmless
             return None
@@ -321,7 +322,12 @@ class Flow:
             .order_by(Action.executed_at.desc())
         )
         for action in rows:
-            if action.executed_at and not (action.result or {}).get("noop"):
+            result = action.result or {}
+            # A restart and a rollback each create exactly one new revision.
+            repaired = result.get("from_revision", facts.current_revision or 0) + 1
+            if (facts.current_revision or 0) > repaired:
+                continue
+            if action.executed_at and not result.get("noop"):
                 age = int((utcnow() - action.executed_at).total_seconds())
                 return (
                     f"incident {str(action.incident_id)[:8]} changed {proposed.deployment} "
