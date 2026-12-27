@@ -11,10 +11,6 @@ KUBE_CONTEXT ?= k3d-$(CLUSTER)
 # Extra flags for `make opspilot`, e.g. HELM_ARGS='--set evalMode=true'
 HELM_ARGS ?=
 
-define stub
-	@echo "[stub] $(1): implemented in Phase $(2)"
-endef
-
 .PHONY: help context chart-files model tools-check cluster-up cluster-down monitoring images secrets demo-shop opspilot up down \
         chaos reset eval eval-smoke test test-python test-go test-dashboard logs port-forward
 
@@ -94,11 +90,19 @@ chaos: context ## make chaos SCENARIO=<id>
 reset: context ## Reset demo-shop to baseline
 	helm upgrade --install demo-shop deploy/helm/demo-shop -n demo --reset-values --force-replace --server-side=false --wait --timeout 5m
 
-eval: ## Full eval (Phase 5)
-	$(call stub,eval,5)
+# Both deploy OpsPilot in eval mode (approvals are automatic) and put it back afterwards.
+#   make eval EVAL_ARGS='--scenarios oom,redis-down --attempts 1'
+#   make eval EVAL_ARGS='--resume <run id>'            continue after the daily LLM limit
+#   make eval EVAL_HELM_ARGS='--set llm.primaryModel=gemini-3.5-flash-lite'
+EVAL_ARGS ?= --scenarios all --attempts 3
+EVAL_HELM_ARGS ?=
+eval: context ## Full eval: 9 scenarios x 3 attempts (about 2.5 hours)
+	$(MAKE) opspilot HELM_ARGS='--set evalMode=true $(EVAL_HELM_ARGS)'
+	@status=0; (cd agent && PYTHONPATH=.. uv run python -m eval.runner $(EVAL_ARGS)) || status=$$?; \
+	$(MAKE) opspilot; exit $$status
 
-eval-smoke: ## Smoke eval (Phase 5)
-	$(call stub,eval-smoke,5)
+eval-smoke: ## Smoke eval: 5 scenarios, 1 attempt each (about 25 minutes)
+	$(MAKE) eval EVAL_ARGS='--smoke'
 
 test: test-python test-go test-dashboard ## Everything
 

@@ -40,6 +40,9 @@ env:
   - { name: OPSPILOT_TARGET_NAMESPACES, value: {{ .Values.targetNamespaces | quote }} }
   - { name: OPSPILOT_DEV_MODE, value: {{ .Values.devMode | quote }} }
   - { name: OPSPILOT_AUTO_APPROVE, value: {{ .Values.evalMode | quote }} }
+  - { name: OPSPILOT_ABLATION, value: {{ .Values.ablation | quote }} }
+  - { name: OPSPILOT_LLM_MODE, value: {{ .Values.llm.mode | quote }} }
+  - { name: OPSPILOT_LLM_CASSETTE, value: {{ .Values.llm.cassette | quote }} }
   {{- with .Values.llm.primaryModel }}
   - { name: OPSPILOT_LLM_PRIMARY_MODEL, value: {{ . | quote }} }
   {{- end }}

@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import threading
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -13,6 +14,8 @@ from google.genai import types
 
 from app.llm import gemini
 from app.llm.base import LLMError, LLMTurn, ModelClient, ToolCall, ToolSpec
+
+_FILE_LOCK = threading.Lock()
 
 
 class CassetteMiss(LLMError):
@@ -58,12 +61,18 @@ class RecordingLLM:
         """Call the live model, then persist the turn."""
         key = cassette_key(self.model, system, history, tools)
         turn = await self._inner.generate(system=system, history=history, tools=tools)
-        await asyncio.to_thread(self._save, key, turn)
+        await asyncio.to_thread(self._save, key, turn, _serialize(history[-1]))
         return turn
 
-    def _save(self, key: str, turn: LLMTurn) -> None:
+    def _save(self, key: str, turn: LLMTurn, answers: Any) -> None:
+        with _FILE_LOCK:  # two investigations may finish a turn at the same moment
+            self._write(key, turn, answers)
+
+    def _write(self, key: str, turn: LLMTurn, answers: Any) -> None:
         data = _load(self._path)
         data[key] = {
+            # The message this turn answers: lets a replay test rebuild the tool results too.
+            "answers": answers,
             "text": turn.text,
             "tool_calls": [{"id": c.id, "name": c.name, "args": c.args} for c in turn.tool_calls],
             "model": turn.model,
@@ -99,7 +108,7 @@ class ReplayLLM:
             if entry:
                 return LLMTurn(
                     **{
-                        **entry,
+                        **{k: v for k, v in entry.items() if k != "answers"},
                         "tool_calls": [ToolCall(**c) for c in entry["tool_calls"]],
                         "raw": types.Content.model_validate(entry["raw"]),
                     }

@@ -97,6 +97,20 @@ async def test_firing_alert_creates_one_queued_incident(
     assert 1700 < await redis.ttl("dedupe:a1b2") <= 1800
 
 
+async def test_a_fault_that_returns_after_its_resolution_is_not_ignored(
+    api: Any, sessions: Sessions, redis: Any
+) -> None:
+    """Within the 30 minute dedupe window, only a new firing episode opens a new incident."""
+    await add_incident(sessions, fingerprint="a1b2", status="resolved", resolved_at=utcnow())
+    await redis.set("dedupe:a1b2", "x", ex=1800)
+    assert await post(api, am_payload()) == {"deduped": 1}  # fires since before the resolution
+    again = am_payload()
+    again["alerts"][0]["startsAt"] = (utcnow() + timedelta(seconds=1)).isoformat()
+    assert await post(api, again) == {"accepted": 1}
+    assert await post(api, again) == {"deduped": 1}
+    assert await redis.xlen("incidents") == 1
+
+
 async def test_unique_index_backs_up_the_redis_dedupe(api: Any, redis: Any) -> None:
     await post(api, am_payload())
     await redis.flushdb()

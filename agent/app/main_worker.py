@@ -407,7 +407,7 @@ async def main(settings: Settings | None = None) -> None:
             *k8s_tools(cluster),
             metrics_tool(settings.prometheus_url, namespaces),
             probe_tool(settings.probe_url, namespaces),
-            runbooks_tool(knowledge),
+            *([] if settings.ablation == "no_rag" else [runbooks_tool(knowledge)]),
         ]
     )
     policy = load_policy()  # an invalid policy stops the worker right here

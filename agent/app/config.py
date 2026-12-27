@@ -46,6 +46,7 @@ class Settings(BaseSettings):
     github_repo: str = "kdt523/opspilot"
 
     auto_approve: bool = False
+    ablation: Literal["none", "no_rag"] = "none"  # eval only: leave out search_runbooks
     verify_seconds: int = 180
     public_url: str = "http://localhost:8080"
     runbooks_dir: str = "/runbooks"

@@ -74,7 +74,9 @@ async def alertmanager(
 
 async def _firing(sessions: Sessions, redis: Any, alert: AMAlert) -> str:
     incident_id = uuid.uuid4()
-    if not await queue.claim_fingerprint(redis, alert.fingerprint, incident_id):
+    if not await queue.claim_fingerprint(
+        redis, alert.fingerprint, incident_id
+    ) and not await _fires_again(sessions, alert):
         return "deduped"
     labels = alert.labels
     severity = labels.get("severity")
@@ -113,6 +115,23 @@ async def _firing(sessions: Sessions, redis: Any, alert: AMAlert) -> str:
         await queue.release_fingerprint(redis, alert.fingerprint)
         raise
     return "accepted"
+
+
+async def _fires_again(sessions: Sessions, alert: AMAlert) -> bool:
+    """A repeat notification, or the same fault back after we resolved it?
+
+    Without this check, a fault that returns within the dedupe window would be ignored.
+    """
+    if alert.startsAt is None:
+        return False
+    async with sessions() as session:
+        last = await session.scalar(
+            select(Incident)
+            .where(Incident.fingerprint == alert.fingerprint)
+            .order_by(Incident.received_at.desc())
+            .limit(1)
+        )
+    return last is not None and last.resolved_at is not None and alert.startsAt > last.resolved_at
 
 
 async def _resolved(sessions: Sessions, alert: AMAlert) -> str:
