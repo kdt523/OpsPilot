@@ -238,6 +238,14 @@ class ClusterReader:
             raise
         return dep.spec.replicas or 0, revision_of(dep)
 
+    async def older_revisions(self, namespace: str, name: str) -> tuple[datetime, set[int]]:
+        """When the deployment was created, and the revisions a rollback could go to."""
+        dep = await self._deployment(namespace, name)
+        sets = await self._call("replicasets", self._apps.list_namespaced_replica_set, namespace)
+        numbers = {revision_of(rs) for rs in sets.items if owned_by(rs, dep)}
+        created: datetime = dep.metadata.creation_timestamp
+        return created, {n for n in numbers if 0 < n < revision_of(dep)}
+
     async def rollout_problem(self, namespace: str, name: str) -> str | None:
         """None when the rollout is complete and every replica is available."""
         dep = await self._deployment(namespace, name)

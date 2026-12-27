@@ -49,6 +49,7 @@ class PolicyConfig(_Strict):
     defaults: Defaults
     deny_namespaces: list[str]
     approval_timeout_minutes: int = Field(ge=1)
+    cooldown_minutes: int = Field(default=5, ge=0)
     rules: list[Rule]
 
 
@@ -69,6 +70,9 @@ class Facts:
     deployment_exists: bool
     current_replicas: int | None = None
     current_revision: int | None = None
+    # For rollbacks: revisions that still exist, and those a rollback has already repaired.
+    older_revisions: frozenset[int] = frozenset()
+    bad_revisions: frozenset[int] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -77,6 +81,21 @@ class Decision:
 
     risk: Risk
     reason: str
+
+
+def rollback_target(wanted: int | None, facts: Facts) -> int | None:
+    """The revision a rollback would go to. Decided before the approval, so that a human approves
+    a revision and not "whatever is previous by then".
+
+    Without a (still existing) wanted revision it is the newest one that was not rolled back from:
+    after a repair the *previous* revision is the broken one.
+    """
+    current = facts.current_revision
+    if wanted is not None and (
+        wanted in facts.older_revisions or current is None or not 0 < wanted < current
+    ):
+        return wanted  # exists, or is invalid and will be denied
+    return max(facts.older_revisions - facts.bad_revisions, default=None)
 
 
 def load_policy(text: str | None = None) -> PolicyConfig:
@@ -119,10 +138,14 @@ class PolicyEngine:
             limits = rule.constraints
             if limits is None or not limits.replicas_min <= replicas <= limits.replicas_max:
                 return denied("replicas out of bounds")
-        if action.tool == "rollout_undo" and "to_revision" in action.args:
-            revision = action.args["to_revision"]
+        if action.tool == "rollout_undo":
+            revision = action.args.get("to_revision")
+            if revision is None:
+                return denied("no older revision that is known to work")
             if type(revision) is not int or revision < 1:
                 return denied("invalid revision")
             if facts.current_revision is None or revision >= facts.current_revision:
                 return denied("revision is not older than the current one")
+            if revision in facts.bad_revisions:
+                return denied(f"revision {revision} was rolled back before because it was broken")
         return Decision(rule.risk, rule.reason)

@@ -86,7 +86,9 @@ async def test_undo_goes_to_the_previous_revision() -> None:
 async def test_undo_honors_to_revision() -> None:
     api = cluster()
     assert (await run(api, UNDO, to_revision=3)).detail["image_after"] == "shop:v0"
-    assert (await run(cluster(), UNDO, to_revision=4)).detail["to_revision"] == 5  # pruned
+    # Pruned after the approval: nobody approved another one.
+    pruned = await run(cluster(), UNDO, to_revision=4)
+    assert (pruned.ok, pruned.error) == (False, "revision 4 no longer exists")
 
 
 async def test_undo_without_an_older_revision_fails() -> None:

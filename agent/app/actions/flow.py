@@ -8,14 +8,23 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Sequence
+from dataclasses import replace
+from datetime import datetime, timedelta
 from typing import Any, Protocol
 
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import metrics
-from app.actions.executor import Executor
-from app.actions.policy import ActionRequest, Facts, PolicyConfig, PolicyEngine
+from app.actions.executor import ExecResult, Executor
+from app.actions.policy import (
+    ActionRequest,
+    Decision,
+    Facts,
+    PolicyConfig,
+    PolicyEngine,
+    rollback_target,
+)
 from app.actions.verify import AlertRef, Verifier
 from app.agent.schemas import Diagnosis, ProposedAction
 from app.config import Settings
@@ -51,12 +60,15 @@ log = get_logger(__name__)
 
 POLICY = "policy"
 EVAL_AUTO = "eval-auto"
+CHECK_ONLY = "check_only"  # in Action.args: verify, but do not touch the cluster
 
 
 class ClusterFacts(Protocol):
-    """The cluster read the policy decision needs."""
+    """The cluster reads the policy decision needs."""
 
     async def deployment_state(self, namespace: str, name: str) -> tuple[int, int] | None: ...
+
+    async def older_revisions(self, namespace: str, name: str) -> tuple[datetime, set[int]]: ...
 
 
 class Flow:
@@ -185,7 +197,39 @@ class Flow:
         state = await self._cluster.deployment_state(proposed.namespace, proposed.deployment)
         if state is None:
             return Facts(deployment_exists=False)
-        return Facts(True, current_replicas=state[0], current_revision=state[1])
+        facts = Facts(True, current_replicas=state[0], current_revision=state[1])
+        if proposed.tool is not ActionTool.ROLLOUT_UNDO:
+            return facts
+        created, older = await self._cluster.older_revisions(
+            proposed.namespace, proposed.deployment
+        )
+        return replace(
+            facts,
+            older_revisions=frozenset(older),
+            bad_revisions=await self._bad_revisions(proposed, created),
+        )
+
+    async def _bad_revisions(self, proposed: ProposedAction, since: datetime) -> frozenset[int]:
+        """Revisions whose rollback resolved an incident. Numbers start again at 1 when a
+        deployment is created anew, so older rollbacks do not count."""
+        async with self._sessions() as session:
+            results: Sequence[dict[str, Any] | None] = (
+                await session.scalars(
+                    select(Action.result)
+                    .join(Incident, Incident.id == Action.incident_id)
+                    .where(
+                        Action.namespace == proposed.namespace,
+                        Action.deployment == proposed.deployment,
+                        Action.tool == ActionTool.ROLLOUT_UNDO.value,
+                        Action.status == ActionStatus.EXECUTED.value,
+                        Action.executed_at >= since,
+                        Incident.status == IncidentStatus.RESOLVED.value,
+                    )
+                )
+            ).all()
+        return frozenset(
+            r["from_revision"] for r in results if r and "to_revision" in r and not r.get("noop")
+        )
 
     async def _judge(
         self,
@@ -199,8 +243,15 @@ class Flow:
         """Ask the policy engine about one action and record the answer."""
         tool = proposed.tool
         args: dict[str, Any] = dict(proposed.tool_args())
+        if tool is ActionTool.ROLLOUT_UNDO:
+            target = rollback_target(args.pop("to_revision", None), facts)
+            args |= {"to_revision": target} if target is not None else {}
         request = ActionRequest(tool.value, proposed.namespace, proposed.deployment, args)
-        decision = self._policy.evaluate(request, facts)
+        if recent := await self._recent_change(session, incident, proposed):
+            decision = Decision(Risk.AUTO, recent)
+            args = {CHECK_ONLY: True}
+        else:
+            decision = self._policy.evaluate(request, facts)
         decided_by = None
         if decision.risk is Risk.DENIED:
             status = ActionStatus.BLOCKED
@@ -210,7 +261,7 @@ class Flow:
             status, decided_by = ActionStatus.APPROVED, EVAL_AUTO
         else:
             status = ActionStatus.AWAITING_APPROVAL
-        if tool is ActionTool.ROLLOUT_UNDO:
+        if tool is ActionTool.ROLLOUT_UNDO and CHECK_ONLY not in args:
             same = proposed.deployment == incident.deployment
             seen = seen_revision if same and seen_revision else facts.current_revision
             args = {**args, "from_revision": seen}
@@ -241,6 +292,38 @@ class Flow:
         if status is ActionStatus.BLOCKED:
             metrics.actions_total.labels(tool.value, decision.risk.value, status.value).inc()
         return action
+
+    async def _recent_change(
+        self, session: AsyncSession, incident: Incident, proposed: ProposedAction
+    ) -> str | None:
+        """Why this action must not run: another incident has just changed the deployment.
+
+        Late alerts of a fault arrive after its repair. The evidence still shows the fault, and
+        the "previous revision" is by then the broken one.
+        """
+        if proposed.tool is ActionTool.SCALE:  # sets a number, so repeating it is harmless
+            return None
+        since = utcnow() - timedelta(minutes=self._policy.config.cooldown_minutes)
+        rows = await session.scalars(
+            select(Action)
+            .where(
+                Action.incident_id != incident.id,
+                Action.namespace == proposed.namespace,
+                Action.deployment == proposed.deployment,
+                Action.tool != ActionTool.SCALE.value,
+                Action.status == ActionStatus.EXECUTED.value,
+                Action.executed_at >= since,
+            )
+            .order_by(Action.executed_at.desc())
+        )
+        for action in rows:
+            if action.executed_at and not (action.result or {}).get("noop"):
+                age = int((utcnow() - action.executed_at).total_seconds())
+                return (
+                    f"incident {str(action.incident_id)[:8]} changed {proposed.deployment} "
+                    f"{age} s ago; only checking whether that was the fix"
+                )
+        return None
 
     # ── approvals ──
 
@@ -335,9 +418,12 @@ class Flow:
                 await self._finish(action, None, "not run: an earlier action failed")
                 continue
             log.info("executing", tool=action.tool, deployment=action.deployment)
-            result = await self._executor.execute(
-                ActionTool(action.tool), action.namespace, action.deployment, action.args
-            )
+            if action.args.get(CHECK_ONLY):
+                result = ExecResult(True, {"noop": True, "reason": action.policy_reason})
+            else:
+                result = await self._executor.execute(
+                    ActionTool(action.tool), action.namespace, action.deployment, action.args
+                )
             await self._finish(action, result.detail or None, result.error)
             if not result.ok:
                 failed = f"{action.tool}: {result.error}"

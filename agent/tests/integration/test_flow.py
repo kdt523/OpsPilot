@@ -112,7 +112,9 @@ async def test_approval_from_the_dashboard(
     assert await redis.xlen("actions_approved") == 1
     await deliver(sessions, redis, rig)
     assert await state(sessions, incident) == (("resolved", None), ["executed"])
-    assert rig.executor.calls == [("rollout_undo", "orders", {"from_revision": 6})]
+    assert rig.executor.calls == [
+        ("rollout_undo", "orders", {"to_revision": 5, "from_revision": 6})
+    ]
     assert rig.slack.decisions == [("ts-1", "approved")]
     assert (await actions(sessions, incident))[0].decided_by == "dashboard"
 
@@ -326,3 +328,50 @@ async def test_verification_survives_a_worker_crash(sessions: Sessions, redis: A
     assert (await state(sessions, incident_id))[0] == ("verifying", None)
     await worker.handle(message, reclaimed=True)
     assert (await state(sessions, incident_id))[0] == ("resolved", None)
+
+
+async def age_actions(sessions: Sessions, minutes: int) -> None:
+    async with sessions() as session:
+        await session.execute(
+            update(Action).values(executed_at=Action.executed_at - timedelta(minutes=minutes))
+        )
+        await session.commit()
+
+
+async def test_late_alerts_do_not_undo_a_repair(sessions: Sessions) -> None:
+    """Seen live: the second alert of a fault rolled the repaired deployment back to the broken
+    revision, once as "the previous one" and once by its number."""
+    rig = Rig(sessions, auto_approve=True)
+    rig.executor.result = {"from_revision": 6, "to_revision": 5}
+
+    async def handle(proposed: dict[str, Any], seen: int) -> tuple[Any, Any]:
+        ident = await add_incident(sessions, status="diagnosed", alertname="A", category="oom")
+        await rig.flow.decide_and_act(ident, diagnosis(proposed), seen_revision=seen)
+        (action,) = await actions(sessions, ident)
+        return await load(sessions, ident), action
+
+    row, action = await handle(UNDO, 6)
+    assert (row.status, action.args) == ("resolved", {"to_revision": 5, "from_revision": 6})
+    assert len(rig.executor.calls) == 1
+    rig.cluster.revision = 7  # revision 5 again, under a new number; 6 is the broken one
+
+    for proposed in (UNDO, {**UNDO, "to_revision": 6}, RESTART):  # within the cooldown: check only
+        row, action = await handle(proposed, 7)
+        assert (row.status, action.status) == ("resolved", "executed")
+        assert action.result["noop"] and "only checking" in action.policy_reason
+    rig.verifier.ok = False  # and if that was not the fix, a human takes over
+    assert (await handle(UNDO, 7))[0].status == "escalated"
+    rig.verifier.ok = True
+    assert len(rig.executor.calls) == 1
+
+    await age_actions(sessions, 10)
+    row, action = await handle({**UNDO, "to_revision": 6}, 7)  # later: 6 is still known to be bad
+    assert (row.status, action.status) == ("escalated", "blocked")
+    assert "rolled back before" in action.policy_reason
+    _, action = await handle(UNDO, 7)
+    assert action.args["to_revision"] == 5 and len(rig.executor.calls) == 2
+
+    await age_actions(sessions, 10)
+    rig.cluster.created = utcnow()  # recreated: numbers started again, 6 is another revision now
+    _, action = await handle({**UNDO, "to_revision": 6}, 7)
+    assert action.status == "executed" and len(rig.executor.calls) == 3

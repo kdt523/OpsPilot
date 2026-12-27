@@ -165,6 +165,13 @@ async def test_rollout_history_diffs_without_values() -> None:
     assert "s3cret" not in text and "postgresql" not in text and '"old"' not in text
 
 
+async def test_older_revisions() -> None:
+    cluster = history_cluster()
+    cluster.deployments[0].metadata.creation_timestamp = NOW
+    reader = ClusterReader(cluster, cluster, cluster, ["demo"])
+    assert await reader.older_revisions("demo", "orders") == (NOW, {4, 5})
+
+
 async def test_describe_deployment_shows_env_names_only() -> None:
     dep = deployment(env={"DATABASE_URL": "postgresql://demo:s3cret@db/demo"})
     dep.spec.template.spec.containers[0].env_from = [

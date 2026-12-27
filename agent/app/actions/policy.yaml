@@ -2,6 +2,9 @@
 defaults: { risk: denied, reason: "no matching rule" }
 deny_namespaces: [kube-system, kube-public, monitoring, opspilot]
 approval_timeout_minutes: 30
+# One fault raises several alerts. After a restart or rollback, incidents on the same deployment only
+# check whether that worked, and change nothing themselves.
+cooldown_minutes: 5
 rules:
   - tool: rollout_restart
     namespaces: [demo]

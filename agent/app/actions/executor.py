@@ -110,7 +110,9 @@ class Executor:
         if not older:
             return ExecResult(False, error="no previous revision")
         wanted = args.get("to_revision")
-        target = wanted if wanted in older else max(older)
+        if wanted is not None and wanted not in older:
+            return ExecResult(False, error=f"revision {wanted} no longer exists")
+        target = wanted if wanted is not None else max(older)
 
         old = client.ApiClient().sanitize_for_serialization(current.spec.template)
         new = client.ApiClient().sanitize_for_serialization(older[target].spec.template)

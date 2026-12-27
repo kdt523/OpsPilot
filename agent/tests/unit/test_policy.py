@@ -5,10 +5,22 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from app.actions.policy import ActionRequest, Facts, PolicyEngine, load_policy
+from app.actions.policy import (
+    ActionRequest,
+    Facts,
+    PolicyEngine,
+    load_policy,
+    rollback_target,
+)
 
 ENGINE = PolicyEngine(load_policy(), ["demo", "opspilot", "staging"])
 OK = Facts(True, current_replicas=1, current_revision=6)
+REPAIRED = Facts(
+    True,
+    current_revision=6,
+    older_revisions=frozenset({2, 4, 5}),
+    bad_revisions=frozenset({5}),
+)
 GONE = Facts(deployment_exists=False)
 
 
@@ -16,8 +28,9 @@ GONE = Facts(deployment_exists=False)
     ("tool", "namespace", "args", "facts", "risk", "reason"),
     [
         ("rollout_restart", "demo", {}, OK, "auto", "restart is low-risk in demo"),
-        ("rollout_undo", "demo", {}, OK, "approval", "rollback changes the running version"),
+        ("rollout_undo", "demo", {}, OK, "denied", "no older revision that is known to work"),
         ("rollout_undo", "demo", {"to_revision": 5}, OK, "approval", "rollback"),
+        ("rollout_undo", "demo", {"to_revision": 5}, REPAIRED, "denied", "rolled back before"),
         ("rollout_undo", "demo", {"to_revision": 6}, OK, "denied", "not older"),
         ("rollout_undo", "demo", {"to_revision": 7}, OK, "denied", "not older"),
         ("rollout_undo", "demo", {"to_revision": 0}, OK, "denied", "invalid revision"),
@@ -73,3 +86,25 @@ def test_scaling_needs_explicit_bounds() -> None:
     )
     request = ActionRequest("scale", "demo", "orders", {"replicas": 2})
     assert PolicyEngine(config, ["demo"]).evaluate(request, OK).risk == "denied"
+
+
+@pytest.mark.parametrize(
+    ("wanted", "target"),
+    [
+        (None, 4),  # 5 is the previous revision, but a rollback away from it fixed an incident
+        (2, 2),
+        (3, 4),  # no longer exists
+        (5, 5),  # asked for by number: the policy denies it and says why
+        (0, 0),
+        (9, 9),
+    ],
+)
+def test_rollback_target(wanted: int | None, target: int) -> None:
+    assert rollback_target(wanted, REPAIRED) == target
+
+
+def test_rollback_without_a_good_revision() -> None:
+    facts = Facts(
+        True, current_revision=3, older_revisions=frozenset({2}), bad_revisions=frozenset({2})
+    )
+    assert rollback_target(None, facts) is None

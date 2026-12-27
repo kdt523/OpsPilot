@@ -58,7 +58,8 @@ spec:
             summary: "Service {{ $labels.service }} p99 latency is above 1s"
 
         - alert: DeploymentReplicasUnavailable
-          expr: kube_deployment_status_replicas_unavailable{namespace="demo"} > 0
+          # Aggregated: the raw series carries the pod and service of kube-state-metrics.
+          expr: max by (namespace, deployment) (kube_deployment_status_replicas_unavailable{namespace="demo"}) > 0
           for: 2m
           labels: { severity: warning }
           annotations:

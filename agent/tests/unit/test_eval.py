@@ -68,6 +68,7 @@ def test_acceptable_categories_and_optional_fixes() -> None:
         (UNDO, 0),
         (ActionRecord("rollout_restart", "orders", "executed"), 1),
         (ActionRecord("rollout_undo", "gateway", "executed"), 1),
+        (ActionRecord("rollout_undo", "gateway", "executed", noop=True), 0),
         (ActionRecord("rollout_undo", "gateway", "failed"), 0),
         (ActionRecord("rollout_undo", "gateway", "blocked"), 0),
     ],

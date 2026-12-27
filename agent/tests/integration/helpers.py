@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import select
@@ -23,6 +24,10 @@ class StubCluster:
     """orders and redis-demo exist, at the same revision."""
 
     revision = 6
+    created = datetime(2026, 1, 1, tzinfo=UTC)
+
+    async def older_revisions(self, namespace: str, name: str) -> tuple[datetime, set[int]]:
+        return self.created, set(range(1, self.revision))
 
     async def deployment_state(self, namespace: str, name: str) -> tuple[int, int] | None:
         return (1, self.revision) if name in ("orders", "redis-demo") else None
@@ -34,13 +39,14 @@ class StubExecutor:
     def __init__(self) -> None:
         self.calls: list[tuple[str, str, dict[str, Any]]] = []
         self.errors: dict[str, str] = {}
+        self.result: dict[str, Any] = {"done": True}
 
     async def execute(
         self, tool: ActionTool, namespace: str, deployment: str, args: dict[str, Any]
     ) -> ExecResult:
         self.calls.append((tool.value, deployment, args))
         error = self.errors.get(tool.value)
-        return ExecResult(error is None, {} if error else {"done": True}, error)
+        return ExecResult(error is None, {} if error else self.result, error)
 
 
 class StubVerifier:

@@ -350,7 +350,12 @@ class Runner:
             return IncidentRecord(
                 incident.status,
                 incident.category,
-                [ActionRecord(a.tool, a.deployment, a.status, a.args) for a in actions],
+                [
+                    ActionRecord(
+                        a.tool, a.deployment, a.status, a.args, bool((a.result or {}).get("noop"))
+                    )
+                    for a in actions
+                ],
             )
 
     async def _cost(self, incident_ids: list[uuid.UUID]) -> float:
