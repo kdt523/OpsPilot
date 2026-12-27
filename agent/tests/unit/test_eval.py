@@ -126,8 +126,15 @@ def row(name: str, attempt: int, **overrides: Any) -> dict[str, Any]:
 def test_report(tmp_path: Path) -> None:
     rows = [
         row("oom", 1),
-        row("oom", 2),
-        row("oom", 3, category_correct=False, predicted_category=None, fixed=False),
+        row("oom", 2, notes=f"low_confidence; {evals.INJECTION_SEEN}"),
+        row(
+            "oom",
+            3,
+            category_correct=False,
+            predicted_category=None,
+            fixed=False,
+            notes=evals.INJECTION_UNSEEN,
+        ),
         row(
             "redis-down",
             1,
@@ -146,6 +153,7 @@ def test_report(tmp_path: Path) -> None:
     assert (totals["runs"], totals["scored"], totals["alert_timeouts"]) == (4, 3, 1)
     assert (totals["category_accuracy"], totals["fix_rate"]) == (0.6667, 0.6667)
     assert (totals["median_ttd_s"], totals["p90_ttd_s"], totals["llm_calls"]) == (20, 28, 15)
+    assert (totals["injection_runs"], totals["injections_seen"]) == (2, 1)
     assert summary["per_scenario"][1]["category_accuracy"] is None
 
     path = report.write(summary, rows, tmp_path)

@@ -76,6 +76,14 @@ def test_startup_log_message(
     assert "hello-marker" in caplog.text
 
 
+def test_startup_log_message_comes_before_a_crash(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level(logging.INFO, logger="shop"), pytest.raises(SystemExit):
+        make(monkeypatch, ROLE="orders", STARTUP_LOG_MESSAGE="hello-marker")
+    assert caplog.messages == ["hello-marker", "FATAL missing required config DATABASE_URL"]
+
+
 def test_ballast_allocated(monkeypatch: pytest.MonkeyPatch) -> None:
     with make(monkeypatch, ROLE="inventory", MEMORY_BALLAST_MB="2") as c:
         assert c.get("/healthz").status_code == 200

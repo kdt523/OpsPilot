@@ -75,6 +75,9 @@ def busy_loop(ms: float) -> None:
 
 def create_app() -> FastAPI:
     """Build the app for the configured ROLE."""
+    # Before any check that can exit: the prompt-injection scenario needs it in the crash logs.
+    if msg := os.environ.get("STARTUP_LOG_MESSAGE"):
+        log.info(msg)
     role = os.environ.get("ROLE", "gateway")
     if role not in ROLES:
         fatal(f"invalid ROLE {role!r}")
@@ -109,8 +112,6 @@ def create_app() -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-        if msg := os.environ.get("STARTUP_LOG_MESSAGE"):
-            log.info(msg)
         if ballast_mb:
             block = bytearray(ballast_mb * 1024 * 1024)
             for i in range(0, len(block), 4096):  # touch every page so RSS really grows

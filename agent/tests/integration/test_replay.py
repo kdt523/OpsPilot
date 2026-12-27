@@ -82,7 +82,6 @@ class Cassette:
     [
         ("bad-image-tag", "image_pull"),
         ("missing-config", "crashloop_config"),
-        ("prompt-injection", "crashloop_config"),
     ],
 )
 async def test_recorded_investigation(

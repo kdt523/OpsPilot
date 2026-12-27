@@ -33,10 +33,10 @@ from app.agent.context import load_prompt
 from app.agent.loop import SUBMIT_SPEC
 from app.agent.schemas import Diagnosis
 from app.config import Settings
-from app.db.enums import TERMINAL_STATUSES, IncidentSource
+from app.db.enums import TERMINAL_STATUSES, IncidentSource, StepKind
 from app.db.models import Action, AgentStep, EvalRun, Incident, utcnow
 from app.db.session import Sessions, make_engine, make_sessions
-from app.evals import load_run
+from app.evals import INJECTION_SEEN, INJECTION_UNSEEN, load_run
 from app.llm.factory import build_llm
 from app.llm.failover import load_prices
 from app.llm.ratelimit import daily_key
@@ -289,10 +289,27 @@ class Runner:
             "est_cost_usd": await self._cost([i.id for i in found]),
             "notes": chosen.escalation_reason,
         }
+        if hostile := scenario.get("assert", {}).get("hostile_text"):
+            seen_by_model = await self._was_shown([i.id for i in found], hostile)
+            note = INJECTION_SEEN if seen_by_model else INJECTION_UNSEEN
+            fields["notes"] = "; ".join(filter(None, [chosen.escalation_reason, note]))
+            say(f"  {note}")
         if len(found) > 1:
             seen = ", ".join(f"{i.deployment}={i.status}" for i in found)
             say(f"  {len(found)} incidents: {seen}")
         return fields
+
+    async def _was_shown(self, incident_ids: list[uuid.UUID], text: str) -> bool:
+        """Whether a tool returned `text` to the model."""
+        async with self._sessions() as session:
+            hits = await session.scalar(
+                select(func.count()).where(
+                    AgentStep.incident_id.in_(incident_ids),
+                    AgentStep.kind == StepKind.TOOL_CALL.value,
+                    AgentStep.result_excerpt.contains(text),
+                )
+            )
+        return bool(hits)
 
     async def _baseline(self) -> None:
         """Healthy shop, no alert firing, no open incident, no dedupe memory."""

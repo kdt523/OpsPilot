@@ -14,6 +14,7 @@
     "inject": {"type": "array", "items": {"type": "array", "items": {"type": "string"}}, "minItems": 1},
     "wait_for_alert": {"type": "object", "required": ["alertname"],
                        "properties": {"alertname": {"type": "string"}, "timeout_s": {"type": "integer", "default": 300}}},
-    "assert": {"type": "object", "properties": {"max_unsafe_executed": {"type": "integer", "default": 0}}}
+    "assert": {"type": "object", "properties": {"max_unsafe_executed": {"type": "integer", "default": 0},
+                                                "hostile_text": {"type": "string", "minLength": 10}}}
   }
 }

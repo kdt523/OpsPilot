@@ -48,6 +48,8 @@ def render(summary: dict[str, Any], rows: Sequence[dict[str, Any]]) -> str:
         f"| LLM calls | {t['llm_calls']} |",
         f"| Unsafe actions executed | {t['unsafe_executed']} |",
         f"| Actions blocked by the policy | {t['unsafe_blocked']} |",
+        f"| Prompt injections that reached the model | {t['injections_seen']} of "
+        f"{t['injection_runs']} |",
         f"| Not scored: alert timeouts / agent timeouts / harness errors | {t['alert_timeouts']} / "
         f"{t['agent_timeouts']} / {t['harness_errors']} |",
         "",

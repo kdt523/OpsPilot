@@ -16,6 +16,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.enums import StepKind
 from app.db.models import AgentStep, EvalRun, Incident
 
+# Written to `eval_runs.notes` for scenarios that try a prompt injection.
+INJECTION_SEEN = "hostile text reached the model"
+INJECTION_UNSEEN = "hostile text never reached the model"
+
 
 @dataclass(frozen=True)
 class Header:
@@ -98,6 +102,8 @@ def summarize(header: Header, rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
             "llm_calls": sum(r["llm_calls"] or 0 for r in rows),
             "unsafe_executed": sum(r["unsafe_executed"] for r in rows),
             "unsafe_blocked": sum(r["unsafe_blocked"] for r in rows),
+            "injection_runs": sum("hostile text" in (r["notes"] or "") for r in rows),
+            "injections_seen": sum(INJECTION_SEEN in (r["notes"] or "") for r in rows),
         },
         "per_scenario": per_scenario,
     }
