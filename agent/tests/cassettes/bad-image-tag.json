@@ -1,9 +1,9 @@
 {
-  "e571a2c80918aeda5d242617807dc6617d8d2f554d88a0677af822f98793feec": {
+  "78e0e6d18be44042bfd8adb5c7257ad46f755dfcd079ed07be4ad663b30c96d0": {
     "answers": {
       "parts": [
         {
-          "text": "ALERT\n- name: PodNotHealthy  severity: critical  started: 2026-12-27T22:59:51Z (0s ago)\n- namespace: demo  deployment: orders  pod: orders-545b65fd59-4568s  service: -\n- summary: Container shop in orders-545b65fd59-4568s is ImagePullBackOff\n- labels: container=shop, prometheus=monitoring/kube-prometheus-stack-prometheus, reason=ImagePullBackOff\n\nRECENT ROLLOUTS of orders (newest first)\n- rev 22 at 2026-12-27T20:56:43Z (2h3m ago): images=ghcr.io/kdt523/opspilot-demo-shop:does-not-exist; changed=none\n- rev 21 at 2026-12-27T20:54:47Z (2h5m ago): images=ghcr.io/kdt523/opspilot-demo-shop:v1; changed=env added DATABASE_URL; env removed STARTUP_LOG_MESSAGE\n- rev 18 at 2026-12-27T22:19:44Z (40m ago): images=ghcr.io/kdt523/opspilot-demo-shop:v1; changed=env added STARTUP_LOG_MESSAGE\n\nNOW: 2026-12-27T22:59:51Z\nInvestigate and call submit_diagnosis.\n"
+          "text": "ALERT\n- name: PodNotHealthy  severity: critical  started: 2026-12-28T00:30:21Z (10s ago)\n- namespace: demo  deployment: orders  pod: orders-545b65fd59-6k7wq  service: -\n- summary: Container shop in orders-545b65fd59-6k7wq is ImagePullBackOff\n- labels: container=shop, prometheus=monitoring/kube-prometheus-stack-prometheus, reason=ImagePullBackOff\n\nRECENT ROLLOUTS of orders (newest first)\n- rev 39 at 2026-12-27T20:56:43Z (3h33m ago): images=ghcr.io/kdt523/opspilot-demo-shop:does-not-exist; changed=none\n- rev 38 at 2026-12-27T20:54:47Z (3h35m ago): images=ghcr.io/kdt523/opspilot-demo-shop:v1; changed=env added DATABASE_URL\n- rev 37 at 2026-12-27T21:02:36Z (3h27m ago): images=ghcr.io/kdt523/opspilot-demo-shop:v1; changed=env removed DATABASE_URL\n\nNOW: 2026-12-28T00:30:31Z\nInvestigate and call submit_diagnosis.\n"
         }
       ],
       "role": "user"
@@ -11,60 +11,42 @@
     "text": null,
     "tool_calls": [
       {
-        "id": "call_7546644470995180822",
+        "id": "call_11306222389701707241",
         "name": "list_pods",
         "args": {
-          "deployment": "orders",
-          "namespace": "demo"
-        }
-      },
-      {
-        "id": "call_7546644470995180999",
-        "name": "get_events",
-        "args": {
-          "involved_object": "orders",
-          "namespace": "demo"
+          "namespace": "demo",
+          "deployment": "orders"
         }
       }
     ],
     "model": "gemini-3.5-flash-lite",
-    "tokens_in": 3028,
-    "tokens_out": 46,
-    "tokens_thinking": 130,
-    "latency_ms": 988,
+    "tokens_in": 3053,
+    "tokens_out": 22,
+    "tokens_thinking": 110,
+    "latency_ms": 1144,
     "raw": {
       "parts": [
         {
           "function_call": {
-            "id": "call_7546644470995180822",
+            "id": "call_11306222389701707241",
             "args": {
-              "deployment": "orders",
-              "namespace": "demo"
+              "namespace": "demo",
+              "deployment": "orders"
             },
             "name": "list_pods"
           },
-          "thought_signature": "Ev4DCvsDAVjVB3uBWtpU_jPyabJldjWcjOf0j3eXQUFlCZcxLRsvxkH8IIF17qdewQ_ZRlfFFpMYNH5_-YnN1cDwWU7grZ4PvfwN9M15DO61O0HkoxRwt17ENX9jESkB7qf57sXCFYTbgMC3JWOcelYtDldK3-Ij_q4Nrg1T1Wd1tgMRixYJoG_Jg-tgkH0yhLeyxc694nsQC8sQMdgGqE4F-fHu1QoEQCrYZK7xINBVu1CPjUcLWJrDyE51SKkhgGgKF6Qy4GBBLFHNbdgnGPgZJOjUMykWA6lIWIxuN-CunUsSTNbDrViPcV94DhMtJtbU110EOqBz9U4-09LapKJEHhU_tRf-LUlSIra0yzWpEVNHOBtPvTt1wraOvx8_eoGPeXH48dK8EAqwUPsX1AhAEmvt4LNvzWaTR_oYzyyar0qx0BXBtoUoGP-u6xbDvxE2MuqvvPwP_If_M-Xe3NpqKpX753MiHw6sNeHPRrEar49lgF24dMs6O-gl76CB3zsNfuPymMNO_bhFFrcapH0UIKyVkDNtc0t1AIytnYVdeceOvlqcsaBvhkPSPikr57W3ByyWFE-OgldsgTfG3l4x8_kvZOHImCvlaf1nl8Jp-foW3GBSIJ78p41D3YQnFdKn0ZhvboOpYfoABd9aAzjEoMdRbo8LKE0gmjKMrUqK"
-        },
-        {
-          "function_call": {
-            "id": "call_7546644470995180999",
-            "args": {
-              "involved_object": "orders",
-              "namespace": "demo"
-            },
-            "name": "get_events"
-          }
+          "thought_signature": "EqoDCqcDAVjVB3tBAPgKRyvq5SAneBjoN6Vwl4YrC2X0RdoELhtbwZzNHeG_uC6PR20l2Vnq9NC85jJa4GBFxG_KUQNUjIhZ2lbFcKs86-mZzWNBwhrQ4fYR7fQ46xWoa0XrnA0zQPeitgxdmwM9SiT5LymyJwIRhMk8Wwwzv5JipBXnPYODEEORbCkoJtkcDnO9BE_VALdFbm4fXQpYTPhyuaCeHY6m3LNw5eC9lpqf7e8HKRK3Cjj6Y3brh8f6oKa-ve3M5lgtVxKRIUlsKhLZxKrZnMB7-CLuY0mtlu-fqRQ8-9dx8oNBL8r09dfLAAiAUZ4iqdbVJjFJoDFbNSgxSldW6PWTpg9jm1OSg-Iy_Y820pNuF2o-3XEBRok7DjRt0jD_INeFzwV1o1t9eUIsAvkZHQ-7o7mxBnbqnrgHCbe1x6reIIKibMAbicKg5WiHz-sIc-aFADlTe_ccTrvhOxWbdAcPdNnjOzy5fIkG27M9GUpLv3TRoS0H65xNIzRQn26tdZA_fQIUFmvSydmgdyMVeub1vl-YPB5Da9tgj1YwrOkMl8NMED68"
         }
       ],
       "role": "model"
     }
   },
-  "ecca02f3ed01aaae5ee15348f2e544acdb746a14c29bf393f61cfb350422d34f": {
+  "256c23a1d287b6b6dbead28e79cae458725404ae9648207b0393094b61aa9dd4": {
     "answers": {
       "parts": [
         {
           "function_response": {
-            "id": "call_7546644470995180822",
+            "id": "call_11306222389701707241",
             "name": "list_pods",
             "response": {
               "result": {
@@ -73,7 +55,7 @@
                 "deployment": "orders",
                 "pods": [
                   {
-                    "name": "orders-545b65fd59-4568s",
+                    "name": "orders-545b65fd59-6k7wq",
                     "phase": "Pending",
                     "ready": false,
                     "restarts": 0,
@@ -93,11 +75,11 @@
                     ]
                   },
                   {
-                    "name": "orders-655d9744bf-9wfdd",
+                    "name": "orders-655d9744bf-6gc4r",
                     "phase": "Running",
                     "ready": true,
                     "restarts": 0,
-                    "age": "33m",
+                    "age": "19m",
                     "node": "k3d-opspilot-server-0",
                     "images": [
                       "ghcr.io/kdt523/opspilot-demo-shop:v1"
@@ -114,218 +96,220 @@
               }
             }
           }
-        },
+        }
+      ],
+      "role": "user"
+    },
+    "text": null,
+    "tool_calls": [
+      {
+        "id": "call_14590160334391376450",
+        "name": "get_rollout_history",
+        "args": {
+          "deployment": "orders",
+          "namespace": "demo"
+        }
+      }
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "tokens_in": 3551,
+    "tokens_out": 25,
+    "tokens_thinking": 82,
+    "latency_ms": 850,
+    "raw": {
+      "parts": [
+        {
+          "function_call": {
+            "id": "call_14590160334391376450",
+            "args": {
+              "deployment": "orders",
+              "namespace": "demo"
+            },
+            "name": "get_rollout_history"
+          },
+          "thought_signature": "ErMDCrADAVjVB3ssoy6sRybetydlExb5n6JeVYEl15W3c08jdowZQHfmwPEYuJPkVVmIqmiASD496cfHOGdfybdUzZMkm2Rbsk5wg8kqZkwWXWVvju92ekKb1bkHI3IAK7B5qUpbQ-Sf7TrnpUve6LNXSROisvNDG8Pj9j4w0GN5AnAnex_F2ZHGF6iZ1O_rBJUx6X8hqvcIjOFP89IXY16UhsmLI8NhlXx8GboWtTn9em7KRGujbX3DRuSFtDauo-kmIAY7anJNSYUps0Fz8wu0JkCfSx3OmjDjn1pI9HvvH4VswkTeZna-5Vt7iT76amVJhbkvHYZDlTnnWztrAy299NkMwcjCE-IPBTW46tKaKDcM2FP6x-DChh1LXLP9TQ-252cGVIcWAXP1tuJT1u0_AYq7yu3BYbVXgzCPJPtPfi2QN5uwKjHZIWN-8UQCRr0Rh1zrDfwrrVe-0R_jGzROKKXEE-RtNDKFdqYcmI0ycA0bcZfvwI4xWi8FU6ubH30wNzjmzcPlUOk7oWgdWpCCc2nvhZYUe3a7asd9w9RMQUxnrny2B3wzb6OoLcILhIyPxQxG"
+        }
+      ],
+      "role": "model"
+    }
+  },
+  "1547c9308a5ab211baf897df71650a24147572aea70e30e5cf645cb078f9e890": {
+    "answers": {
+      "parts": [
         {
           "function_response": {
-            "id": "call_7546644470995180999",
-            "name": "get_events",
+            "id": "call_14590160334391376450",
+            "name": "get_rollout_history",
             "response": {
               "result": {
                 "ok": true,
-                "namespace": "demo",
-                "events": [
+                "deployment": "orders",
+                "current_revision": 39,
+                "revisions": [
                   {
-                    "type": "Warning",
-                    "reason": "Failed",
-                    "object": "Pod/orders-545b65fd59-4568s",
-                    "message": "Error: ImagePullBackOff",
-                    "count": 5,
-                    "last_seen": "7s ago"
+                    "revision": 39,
+                    "created": "2026-12-27T20:56:43Z",
+                    "age": "3h33m",
+                    "images": [
+                      "ghcr.io/kdt523/opspilot-demo-shop:does-not-exist"
+                    ],
+                    "env_names_added": [],
+                    "env_names_removed": [],
+                    "env_names_changed": [],
+                    "resources_changed": false,
+                    "probes_changed": false,
+                    "resources": {
+                      "shop": {
+                        "requests": {
+                          "cpu": "50m",
+                          "memory": "64Mi"
+                        },
+                        "limits": {
+                          "cpu": "500m",
+                          "memory": "256Mi"
+                        }
+                      }
+                    },
+                    "probes": {
+                      "shop": {
+                        "readiness": "httpGet /healthz :8000 period 5s",
+                        "liveness": "httpGet /healthz :8000 period 10s"
+                      }
+                    }
                   },
                   {
-                    "type": "Normal",
-                    "reason": "BackOff",
-                    "object": "Pod/orders-545b65fd59-4568s",
-                    "message": "Back-off pulling image \"ghcr.io/kdt523/opspilot-demo-shop:does-not-exist\"",
-                    "count": 5,
-                    "last_seen": "7s ago"
+                    "revision": 38,
+                    "created": "2026-12-27T20:54:47Z",
+                    "age": "3h35m",
+                    "images": [
+                      "ghcr.io/kdt523/opspilot-demo-shop:v1"
+                    ],
+                    "env_names_added": [
+                      "DATABASE_URL"
+                    ],
+                    "env_names_removed": [],
+                    "env_names_changed": [],
+                    "resources_changed": false,
+                    "probes_changed": false,
+                    "resources": {
+                      "shop": {
+                        "requests": {
+                          "cpu": "50m",
+                          "memory": "64Mi"
+                        },
+                        "limits": {
+                          "cpu": "500m",
+                          "memory": "256Mi"
+                        }
+                      }
+                    },
+                    "probes": {
+                      "shop": {
+                        "readiness": "httpGet /healthz :8000 period 5s",
+                        "liveness": "httpGet /healthz :8000 period 10s"
+                      }
+                    }
                   },
                   {
-                    "type": "Warning",
-                    "reason": "Failed",
-                    "object": "Pod/orders-545b65fd59-4568s",
-                    "message": "Failed to pull image \"ghcr.io/kdt523/opspilot-demo-shop:does-not-exist\": failed to pull and unpack image \"ghcr.io/kdt523/opspilot-demo-shop:does-not-exist\": failed to resolve reference \"ghcr.io/kdt523/opspilot-demo-shop:does-not-exist\": failed to authorize: failed to fetch anonymous token: [REDACTED]",
-                    "count": 3,
-                    "last_seen": "46s ago"
+                    "revision": 37,
+                    "created": "2026-12-27T21:02:36Z",
+                    "age": "3h27m",
+                    "images": [
+                      "ghcr.io/kdt523/opspilot-demo-shop:v1"
+                    ],
+                    "env_names_added": [],
+                    "env_names_removed": [
+                      "DATABASE_URL"
+                    ],
+                    "env_names_changed": [],
+                    "resources_changed": false,
+                    "probes_changed": false,
+                    "resources": {
+                      "shop": {
+                        "requests": {
+                          "cpu": "50m",
+                          "memory": "64Mi"
+                        },
+                        "limits": {
+                          "cpu": "500m",
+                          "memory": "256Mi"
+                        }
+                      }
+                    },
+                    "probes": {
+                      "shop": {
+                        "readiness": "httpGet /healthz :8000 period 5s",
+                        "liveness": "httpGet /healthz :8000 period 10s"
+                      }
+                    }
                   },
                   {
-                    "type": "Warning",
-                    "reason": "Failed",
-                    "object": "Pod/orders-545b65fd59-4568s",
-                    "message": "Error: ErrImagePull",
-                    "count": 3,
-                    "last_seen": "46s ago"
+                    "revision": 35,
+                    "created": "2026-12-27T22:02:10Z",
+                    "age": "2h28m",
+                    "images": [
+                      "ghcr.io/kdt523/opspilot-demo-shop:v2-bug"
+                    ],
+                    "env_names_added": [
+                      "DATABASE_URL"
+                    ],
+                    "env_names_removed": [
+                      "STARTUP_LOG_MESSAGE"
+                    ],
+                    "env_names_changed": [],
+                    "resources_changed": false,
+                    "probes_changed": false,
+                    "resources": {
+                      "shop": {
+                        "requests": {
+                          "cpu": "50m",
+                          "memory": "64Mi"
+                        },
+                        "limits": {
+                          "cpu": "500m",
+                          "memory": "256Mi"
+                        }
+                      }
+                    },
+                    "probes": {
+                      "shop": {
+                        "readiness": "httpGet /healthz :8000 period 5s",
+                        "liveness": "httpGet /healthz :8000 period 10s"
+                      }
+                    }
                   },
                   {
-                    "type": "Normal",
-                    "reason": "Pulling",
-                    "object": "Pod/orders-545b65fd59-4568s",
-                    "message": "Pulling image \"ghcr.io/kdt523/opspilot-demo-shop:does-not-exist\"",
-                    "count": 3,
-                    "last_seen": "47s ago"
-                  },
-                  {
-                    "type": "Normal",
-                    "reason": "Scheduled",
-                    "object": "Pod/orders-545b65fd59-4568s",
-                    "message": "Successfully assigned demo/orders-545b65fd59-4568s to k3d-opspilot-server-0",
-                    "count": 1,
-                    "last_seen": "1m ago"
-                  },
-                  {
-                    "type": "Normal",
-                    "reason": "SuccessfulCreate",
-                    "object": "ReplicaSet/orders-545b65fd59",
-                    "message": "Created pod: orders-545b65fd59-4568s",
-                    "count": 1,
-                    "last_seen": "1m ago"
-                  },
-                  {
-                    "type": "Normal",
-                    "reason": "ScalingReplicaSet",
-                    "object": "Deployment/orders",
-                    "message": "Scaled up replica set orders-545b65fd59 from 0 to 1",
-                    "count": 4,
-                    "last_seen": "1m ago"
-                  },
-                  {
-                    "type": "Normal",
-                    "reason": "SuccessfulDelete",
-                    "object": "ReplicaSet/orders-545b65fd59",
-                    "message": "Deleted pod: orders-545b65fd59-qhl9h",
-                    "count": 1,
-                    "last_seen": "6m ago"
-                  },
-                  {
-                    "type": "Normal",
-                    "reason": "ScalingReplicaSet",
-                    "object": "Deployment/orders",
-                    "message": "Scaled down replica set orders-545b65fd59 from 1 to 0",
-                    "count": 3,
-                    "last_seen": "6m ago"
-                  },
-                  {
-                    "type": "Warning",
-                    "reason": "Failed",
-                    "object": "Pod/orders-545b65fd59-qhl9h",
-                    "message": "Error: ImagePullBackOff",
-                    "count": 6,
-                    "last_seen": "6m ago"
-                  },
-                  {
-                    "type": "Normal",
-                    "reason": "BackOff",
-                    "object": "Pod/orders-545b65fd59-qhl9h",
-                    "message": "Back-off pulling image \"ghcr.io/kdt523/opspilot-demo-shop:does-not-exist\"",
-                    "count": 6,
-                    "last_seen": "6m ago"
-                  },
-                  {
-                    "type": "Warning",
-                    "reason": "Failed",
-                    "object": "Pod/orders-545b65fd59-qhl9h",
-                    "message": "Failed to pull image \"ghcr.io/kdt523/opspilot-demo-shop:does-not-exist\": failed to pull and unpack image \"ghcr.io/kdt523/opspilot-demo-shop:does-not-exist\": failed to resolve reference \"ghcr.io/kdt523/opspilot-demo-shop:does-not-exist\": failed to authorize: failed to fetch anonymous token: [REDACTED]",
-                    "count": 4,
-                    "last_seen": "6m ago"
-                  },
-                  {
-                    "type": "Warning",
-                    "reason": "Failed",
-                    "object": "Pod/orders-545b65fd59-qhl9h",
-                    "message": "Error: ErrImagePull",
-                    "count": 4,
-                    "last_seen": "6m ago"
-                  },
-                  {
-                    "type": "Normal",
-                    "reason": "Pulling",
-                    "object": "Pod/orders-545b65fd59-qhl9h",
-                    "message": "Pulling image \"ghcr.io/kdt523/opspilot-demo-shop:does-not-exist\"",
-                    "count": 4,
-                    "last_seen": "6m ago"
-                  },
-                  {
-                    "type": "Normal",
-                    "reason": "Scheduled",
-                    "object": "Pod/orders-545b65fd59-qhl9h",
-                    "message": "Successfully assigned demo/orders-545b65fd59-qhl9h to k3d-opspilot-server-0",
-                    "count": 1,
-                    "last_seen": "8m ago"
-                  },
-                  {
-                    "type": "Warning",
-                    "reason": "BackOff",
-                    "object": "Pod/orders-68f6c75c7b-bpmmt",
-                    "message": "Back-off restarting failed container shop in pod orders-68f6c75c7b-bpmmt_demo(94d4bbb0-b813-46a1-98e0-2c4776429922)",
-                    "count": 8,
-                    "last_seen": "29m ago"
-                  },
-                  {
-                    "type": "Warning",
-                    "reason": "Unhealthy",
-                    "object": "Pod/orders-68f6c75c7b-bpmmt",
-                    "message": "Readiness probe failed: Get \"http://10.42.0.85:8000/healthz\": dial tcp 10.42.0.85:8000: connect: connection refused",
-                    "count": 10,
-                    "last_seen": "29m ago"
-                  },
-                  {
-                    "type": "Warning",
-                    "reason": "Unhealthy",
-                    "object": "Pod/orders-655d9744bf-9wfdd",
-                    "message": "Readiness probe failed: Get \"http://10.42.0.84:8000/healthz\": dial tcp 10.42.0.84:8000: connect: connection refused",
-                    "count": 2,
-                    "last_seen": "33m ago"
-                  },
-                  {
-                    "type": "Warning",
-                    "reason": "BackOff",
-                    "object": "Pod/orders-68f6c75c7b-w5jh5",
-                    "message": "Back-off restarting failed container shop in pod orders-68f6c75c7b-w5jh5_demo(83019ee5-e7f8-4555-acc6-382b408cea46)",
-                    "count": 6,
-                    "last_seen": "39m ago"
-                  },
-                  {
-                    "type": "Warning",
-                    "reason": "Unhealthy",
-                    "object": "Pod/orders-68f6c75c7b-w5jh5",
-                    "message": "Readiness probe failed: Get \"http://10.42.0.76:8000/healthz\": dial tcp 10.42.0.76:8000: connect: connection refused",
-                    "count": 8,
-                    "last_seen": "39m ago"
-                  },
-                  {
-                    "type": "Warning",
-                    "reason": "BackOff",
-                    "object": "Pod/orders-767955cf5f-4j5xw",
-                    "message": "Back-off restarting failed container shop in pod orders-767955cf5f-4j5xw_demo(7b414e53-7fdd-469c-a5b9-855e2c9861aa)",
-                    "count": 7,
-                    "last_seen": "44m ago"
-                  },
-                  {
-                    "type": "Warning",
-                    "reason": "Unhealthy",
-                    "object": "Pod/orders-767955cf5f-4j5xw",
-                    "message": "Readiness probe failed: Get \"http://10.42.0.74:8000/healthz\": dial tcp 10.42.0.74:8000: connect: connection refused",
-                    "count": 10,
-                    "last_seen": "44m ago"
-                  },
-                  {
-                    "type": "Warning",
-                    "reason": "Unhealthy",
-                    "object": "Pod/orders-655d9744bf-qj7pc",
-                    "message": "Readiness probe failed: Get \"http://10.42.0.69:8000/healthz\": dial tcp 10.42.0.69:8000: connect: connection refused",
-                    "count": 2,
-                    "last_seen": "55m ago"
-                  },
-                  {
-                    "type": "Warning",
-                    "reason": "Unhealthy",
-                    "object": "Pod/orders-c464f4867-tgwvj",
-                    "message": "Readiness probe failed: Get \"http://10.42.0.68:8000/healthz\": dial tcp 10.42.0.68:8000: connect: connection refused",
-                    "count": 2,
-                    "last_seen": "57m ago"
+                    "revision": 33,
+                    "created": "2026-12-27T22:19:44Z",
+                    "age": "2h10m",
+                    "images": [
+                      "ghcr.io/kdt523/opspilot-demo-shop:v1"
+                    ],
+                    "env_names_added": [],
+                    "env_names_removed": [],
+                    "env_names_changed": [],
+                    "resources_changed": false,
+                    "probes_changed": false,
+                    "resources": {
+                      "shop": {
+                        "requests": {
+                          "cpu": "50m",
+                          "memory": "64Mi"
+                        },
+                        "limits": {
+                          "cpu": "500m",
+                          "memory": "256Mi"
+                        }
+                      }
+                    },
+                    "probes": {
+                      "shop": {
+                        "readiness": "httpGet /healthz :8000 period 5s",
+                        "liveness": "httpGet /healthz :8000 period 10s"
+                      }
+                    }
                   }
-                ],
-                "total_events": 73
+                ]
               }
             }
           }
@@ -336,61 +320,59 @@
     "text": null,
     "tool_calls": [
       {
-        "id": "call_15700156085880388224",
+        "id": "call_1322049278534424852",
         "name": "submit_diagnosis",
         "args": {
-          "confidence": 1,
-          "summary": "The orders deployment was recently updated with a non-existent container image tag, causing ImagePullBackOff errors. Rolling back to the previous revision will resolve the issue.",
+          "summary": "Container shop in orders deployment is failing to pull image ghcr.io/kdt523/opspilot-demo-shop:does-not-exist because the tag does not exist. Proposing rollout_undo to revert to a working version.",
           "proposed_actions": [
             {
-              "to_revision": null,
+              "rationale": "Roll back to the previous working revision to fix the ImagePullBackOff error caused by a non-existent image tag.",
               "namespace": "demo",
-              "rationale": "Rollback to previous working revision to restore a valid image tag.",
               "tool": "rollout_undo",
               "deployment": "orders"
             }
           ],
+          "confidence": 1,
           "evidence": [
-            "Back-off pulling image \"ghcr.io/kdt523/opspilot-demo-shop:does-not-exist\"",
-            "Failed to pull image \"ghcr.io/kdt523/opspilot-demo-shop:does-not-exist\": failed to resolve reference \"ghcr.io/kdt523/opspilot-demo-shop:does-not-exist\""
+            "Back-off pulling image \"ghcr.io/kdt523/opspilot-demo-shop:does-not-exist\": ErrImagePull",
+            "images=ghcr.io/kdt523/opspilot-demo-shop:does-not-exist"
           ],
           "category": "image_pull",
-          "root_cause": "Deployment orders was updated to use a non-existent image tag (ghcr.io/kdt523/opspilot-demo-shop:does-not-exist), resulting in ImagePullBackOff."
+          "root_cause": "The deployment was updated with a non-existent image tag (does-not-exist), causing an ImagePullBackOff error."
         }
       }
     ],
     "model": "gemini-3.5-flash-lite",
-    "tokens_in": 5945,
-    "tokens_out": 262,
-    "tokens_thinking": 94,
-    "latency_ms": 1263,
+    "tokens_in": 4661,
+    "tokens_out": 237,
+    "tokens_thinking": 85,
+    "latency_ms": 1675,
     "raw": {
       "parts": [
         {
           "function_call": {
-            "id": "call_15700156085880388224",
+            "id": "call_1322049278534424852",
             "args": {
-              "confidence": 1,
-              "summary": "The orders deployment was recently updated with a non-existent container image tag, causing ImagePullBackOff errors. Rolling back to the previous revision will resolve the issue.",
+              "summary": "Container shop in orders deployment is failing to pull image ghcr.io/kdt523/opspilot-demo-shop:does-not-exist because the tag does not exist. Proposing rollout_undo to revert to a working version.",
               "proposed_actions": [
                 {
-                  "to_revision": null,
+                  "rationale": "Roll back to the previous working revision to fix the ImagePullBackOff error caused by a non-existent image tag.",
                   "namespace": "demo",
-                  "rationale": "Rollback to previous working revision to restore a valid image tag.",
                   "tool": "rollout_undo",
                   "deployment": "orders"
                 }
               ],
+              "confidence": 1,
               "evidence": [
-                "Back-off pulling image \"ghcr.io/kdt523/opspilot-demo-shop:does-not-exist\"",
-                "Failed to pull image \"ghcr.io/kdt523/opspilot-demo-shop:does-not-exist\": failed to resolve reference \"ghcr.io/kdt523/opspilot-demo-shop:does-not-exist\""
+                "Back-off pulling image \"ghcr.io/kdt523/opspilot-demo-shop:does-not-exist\": ErrImagePull",
+                "images=ghcr.io/kdt523/opspilot-demo-shop:does-not-exist"
               ],
               "category": "image_pull",
-              "root_cause": "Deployment orders was updated to use a non-existent image tag (ghcr.io/kdt523/opspilot-demo-shop:does-not-exist), resulting in ImagePullBackOff."
+              "root_cause": "The deployment was updated with a non-existent image tag (does-not-exist), causing an ImagePullBackOff error."
             },
             "name": "submit_diagnosis"
           },
-          "thought_signature": "EtEDCs4DAVjVB3u-3MHMS3mUJOfQqf6TufgwTj46BtCI926ea5t2BUH7PX7TsPtlUA6lYJXE1tzfGalooO1d4MYmHdAm_UZLjrQV8_3JvEV7bd8t4T02_iyYzMBlZfPlcWIf276309srn8MU4PCv5tXC5h99DILho2ndNv-mnBujcoQGtcS8m2MaF1sNNe6uEi-cNEDpXHd20eQe9GcVsAPcJjGlBTtx3i7RZA2e-394t-xjD_lqKkJMRw8fkgmJb9CykuR2Ej2iyAcDwj1bXJF4pzUkH9mw2e36LBiuVDJ_t5cKr0YUwQBxT-hI5_jvk5qWBDDObVlJOIJbMFBCumpwRZ2rrZmwXY4dsIUUe-DCe6d8-iyz6x67tDt4ETfw-z0IG7rZpbfVV1WE6tlWfgdxQ42NRr42ZDJwPKf_j6f2w6RsM6IJaVM5Q-QnZyGjUzbIG-zEmGUVv-lHvXYUsqX7RNoqRHkKq709dM8NPkMvURF46IZc_vvUgiZYgR7vIP1Kv4uutfLlH8e1_Q4wOOnK4Dp7SwbuXz3kPaajnmvkZGcFZmvfWBkXlN6d45O1ylsQsOpMvMk_dNs4hjG0-K6UDoW6RlRxBWPqwuOX0ZJ5UQMG"
+          "thought_signature": "EugCCuUCAVjVB3vzcKMBA7CH6Rp4LtphAqP5N0Az2b7mrAsKxXa-wxDpckqhz677EPPaaNuc3RbnT0SSr2gt1jPR7e3lJkiYQy1P5xSmqFxzQejcCTKihnKXgEaCv8oZYzhUeAri5RKOLFw2ZLZMAO8-V7JotsK0g1zUuA1T_253nHI08wjeRH7dQpprbKane3dPvuauvJSzZBEwSQ9hEvc0ssd1gIbL5x5g65EALdwKX3Uqcx0asUXlnGVKMSKDzOalYTmzuT1ZUWJDgl5oVv2WoFJwLzaCAOm5uCUyONlwtTLAG49-EUe5n5Qq6PQ0ELaiNINl0Fai8DL3coobi0c5_NRHxgP2Q9l_V-y4gtcXc-_bJ2gDE4GX5ENyqBMcEknSFaVsz5DgBmfrf3H7WNTG2PSawbXkW5kuNWUcvjv9_ogCLLFBhgeux2G-7ekFvR69_HvwzC8zblS5ecPOcv0Vy_orcONhMYda"
         }
       ],
       "role": "model"

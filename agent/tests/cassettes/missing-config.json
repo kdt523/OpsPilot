@@ -1,9 +1,9 @@
 {
-  "fd698334389648ae89b8a38cca4c088dce44e8b13f89705267fb4f3982fab86b": {
+  "3ad9f68aa996a8a77812ed39c40c3e1f1a982d9d75e97533a1313896ca839ce6": {
     "answers": {
       "parts": [
         {
-          "text": "ALERT\n- name: DeploymentReplicasUnavailable  severity: warning  started: 2026-12-27T23:33:21Z (10s ago)\n- namespace: demo  deployment: orders  pod: -  service: -\n- summary: Deployment orders has unavailable replicas\n- labels: prometheus=monitoring/kube-prometheus-stack-prometheus\n\nRECENT ROLLOUTS of orders (newest first)\n- rev 28 at 2026-12-27T21:02:36Z (2h30m ago): images=ghcr.io/kdt523/opspilot-demo-shop:v1; changed=env removed DATABASE_URL\n- rev 27 at 2026-12-27T20:54:47Z (2h38m ago): images=ghcr.io/kdt523/opspilot-demo-shop:v1; changed=none\n- rev 24 at 2026-12-27T22:02:10Z (1h31m ago): images=ghcr.io/kdt523/opspilot-demo-shop:v2-bug; changed=none\n\nNOW: 2026-12-27T23:33:31Z\nInvestigate and call submit_diagnosis.\n"
+          "text": "ALERT\n- name: PodNotHealthy  severity: critical  started: 2026-12-28T00:34:21Z (1m ago)\n- namespace: demo  deployment: orders  pod: orders-767955cf5f-pr7cx  service: -\n- summary: Container shop in orders-767955cf5f-pr7cx is CrashLoopBackOff\n- labels: container=shop, prometheus=monitoring/kube-prometheus-stack-prometheus, reason=CrashLoopBackOff\n\nRECENT ROLLOUTS of orders (newest first)\n- rev 41 at 2026-12-27T21:02:36Z (3h32m ago): images=ghcr.io/kdt523/opspilot-demo-shop:v1; changed=env removed DATABASE_URL\n- rev 40 at 2026-12-27T20:54:47Z (3h40m ago): images=ghcr.io/kdt523/opspilot-demo-shop:v1; changed=none\n- rev 39 at 2026-12-27T20:56:43Z (3h38m ago): images=ghcr.io/kdt523/opspilot-demo-shop:does-not-exist; changed=none\n\nNOW: 2026-12-28T00:35:21Z\nInvestigate and call submit_diagnosis.\n"
         }
       ],
       "role": "user"
@@ -11,150 +11,58 @@
     "text": null,
     "tool_calls": [
       {
-        "id": "call_1021118198851235869",
-        "name": "list_pods",
-        "args": {
-          "namespace": "demo",
-          "deployment": "orders"
-        }
-      }
-    ],
-    "model": "gemini-3.5-flash-lite",
-    "tokens_in": 2971,
-    "tokens_out": 22,
-    "tokens_thinking": 234,
-    "latency_ms": 4107,
-    "raw": {
-      "parts": [
-        {
-          "function_call": {
-            "id": "call_1021118198851235869",
-            "args": {
-              "namespace": "demo",
-              "deployment": "orders"
-            },
-            "name": "list_pods"
-          },
-          "thought_signature": "EtsFCtgFAVjVB3u420-aSKhFIZTJ9ar1NTu6HvqaWP9fqCCE6pIpZpUB7DOIjdwpYFgXLpypmlH6LnmhXJjgp25JUOC55pYC_79iJQkaYsXn1gMW28SKsnn4tii8fBNUUNbBiyJP_cSumrmSJbsGC71Gd_dCZfLTN8lUeY2_ugd0ZVZ73BoLkaIVotL7_T5Vu8w9-E9UzkyYsE51hBJ5D37GS4jlAjCUNR0zjBDrQO4gqVo6OZ3z67GsvKiLjKr8g6tGFg2B0mnoPI35eMK_N-SI5pl8MRkgN-5l8FeS7g9dXL4DhBr2Ctms21IBuJaRkmGLWpfEOVdvEv8vCJ8fUK_I6lVHdvE-CG_4EDVCiqcYPB9yP8R3uaRAYQlEgHD3VNOS3AnlzC_U4GvsZZ3x2ANW35ieu5AY2cR2VhxxzSDbyMeaWmd9YKB9qq7IJIWai0UT7pYtkTkAxrk_3J-IDU71EjK0htj7Jj9G_QOg66fZvfYjnJ3-h1tXuJQiTDiN1hEKw4aEjXwSVqV2-kRBElQJJ7aJaA2-jzE3CDFtUhRNPn3raEj8kfg2DcPkV_fQ9sn8l8aenbfeFk66_6pI8bM-JvEAvErvnpZZQatt4urqHv2jllSgU2OKS_qOWX-egz3zdFE-Tx9z23refSdYmF_NG5lvrNoD8-2KqAupY7hahcopC48gXaOr7k4uApCuTAb-aBiZMaoUcr-rioaomD8Q9jSgVUp6Uyo6JxccmT9LTbnO6Tvi7DzSOwfNiZvJ6V9iO1vPf3Ns2pKRmXvCzzBeWqs6tZ2i5uy-GX7N6fNOohblre8wjkSZNgD3zfou7Z_WrmrY-lrTrsNO2Wx4RdMmDEgBaLMwlRJvJYnkcQN3kiv7ZtvWASmMptDkJtglF7cYU7HiuwA8UnOR2t1c-y9cEpX1PW92GGremtkHXY9sc4h3J8Aeuo31PES1KdRYu0GGrnqGT3Ej3TdUUFc="
-        }
-      ],
-      "role": "model"
-    }
-  },
-  "f4192f18bf3393dd7ed56372ad1d46c1884d2d961604e5c79b1e6b0e0655809c": {
-    "answers": {
-      "parts": [
-        {
-          "function_response": {
-            "id": "call_1021118198851235869",
-            "name": "list_pods",
-            "response": {
-              "result": {
-                "ok": true,
-                "namespace": "demo",
-                "deployment": "orders",
-                "pods": [
-                  {
-                    "name": "orders-767955cf5f-kwxc7",
-                    "phase": "Running",
-                    "ready": false,
-                    "restarts": 4,
-                    "age": "2m",
-                    "node": "k3d-opspilot-server-0",
-                    "images": [
-                      "ghcr.io/kdt523/opspilot-demo-shop:v1"
-                    ],
-                    "containers": [
-                      {
-                        "name": "shop",
-                        "state": "waiting",
-                        "reason": "CrashLoopBackOff",
-                        "message": "back-off 1m20s restarting failed container=shop pod=orders-767955cf5f-kwxc7_demo(0c5d7725-45ab-4599-902f-43a294e132e2)",
-                        "last_terminated": {
-                          "reason": "Error",
-                          "exit_code": 1,
-                          "finished_at": "2026-12-27T23:32:45Z"
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "name": "orders-655d9744bf-2mkl8",
-                    "phase": "Running",
-                    "ready": true,
-                    "restarts": 0,
-                    "age": "25m",
-                    "node": "k3d-opspilot-server-0",
-                    "images": [
-                      "ghcr.io/kdt523/opspilot-demo-shop:v1"
-                    ],
-                    "containers": [
-                      {
-                        "name": "shop",
-                        "state": "running",
-                        "last_terminated": null
-                      }
-                    ]
-                  }
-                ]
-              }
-            }
-          }
-        }
-      ],
-      "role": "user"
-    },
-    "text": null,
-    "tool_calls": [
-      {
-        "id": "call_15628810475094656526",
+        "id": "call_10002336384613955563",
         "name": "get_pod_logs",
         "args": {
-          "pod": "orders-767955cf5f-kwxc7",
+          "pod": "orders-767955cf5f-pr7cx",
+          "container": "shop",
           "namespace": "demo",
+          "tail": 50,
           "previous": true
         }
       }
     ],
     "model": "gemini-3.5-flash-lite",
-    "tokens_in": 3590,
-    "tokens_out": 42,
-    "tokens_thinking": 18,
-    "latency_ms": 923,
+    "tokens_in": 3046,
+    "tokens_out": 53,
+    "tokens_thinking": 89,
+    "latency_ms": 4749,
     "raw": {
       "parts": [
         {
           "function_call": {
-            "id": "call_15628810475094656526",
+            "id": "call_10002336384613955563",
             "args": {
-              "pod": "orders-767955cf5f-kwxc7",
+              "pod": "orders-767955cf5f-pr7cx",
+              "container": "shop",
               "namespace": "demo",
+              "tail": 50,
               "previous": true
             },
             "name": "get_pod_logs"
           },
-          "thought_signature": "EuABCt0BAVjVB3ucrMcRvLA1vl58VGLYjiwb8A3ae0XPa90WsFhgd6-qJjIhIDWkGv-2OI0NeFXgQwJ-iPnHK79iKhVooLXv-3I-N9jfeSe2iCJWzq71tK0VztTEYq6FJOIGKw8PuVK1QE771bCKbXp9xkdAvn08dcqf9ZyirCgrPe6u5wZlk6dZi_ch6MMBlepL4sadGjZppLG8x6OBlVDU8RUPgC4hDmVQ9EdVB0JgXAdl_GXUd5Uu4iXmC-TK5fFRlJPOjKrTBFBlm0VQwYu1Zr2DRI04vwIwBd4setNcoS0="
+          "thought_signature": "EskDCsYDAVjVB3tZ3OoWGXIguWF66AuCnT14Bnhj3cjvc6M5jvTcaEjfYTK9Sy96ucFCzTNc8m6WCC4R8vYN7c8sEQLa0P0eeXL5fB3sL5P61ecQynAGeM-QTZBb5pL5mA7udSsgPE02sDVCSwJWV4jdQvDjS1gGXgp2dFzjeyoGlybWtUvHIJlGz-nj4F9esIfL5wE-86gFwAXroN1_5UTuUXH2TlSzSM86opb5YD4RA9sCbsjmdckcuyQxkcdHrb5PK_8JEpGTXevGhNBJChvSnEbvbf3wcLrRfCNHobHbzUQyJP79RlO5tu-Lo__iGlSOWtKNyWnBM3GEiwhrsgpikIe0gDnKp5Oii-dqjZR8Slj4sgOqmG_jkdyo3HHh2riakPU5ngpmeR2GIEeUMLqLVOMBFWGWfI5U56UYiuNM2xbBQXqb3CpCSILkf7EY89kVd7qchMm74BxfZya3VCRvMzKYrufXxFxiFaWyJd7NKJizlv-VCXo8f9PQ3CwX3GLDN7rWbN5nQTEd30UDLDS2cL_4VV1wocZaFf3AfZvd9ABRqJpVCCVHJNyt40o8nTQC5bQqYuKbXUuw83TSBe6shRw3jtMKw_GteA=="
         }
       ],
       "role": "model"
     }
   },
-  "7a304b441198e5f661c876e90e04df0bab7254ea4893b72ad67b89a3f4e53f9a": {
+  "44691e0dd9830421055fbb67e8f11800471c32b5eb94114e508971ba32eb0773": {
     "answers": {
       "parts": [
         {
           "function_response": {
-            "id": "call_15628810475094656526",
+            "id": "call_10002336384613955563",
             "name": "get_pod_logs",
             "response": {
               "result": {
                 "ok": true,
-                "pod": "orders-767955cf5f-kwxc7",
+                "pod": "orders-767955cf5f-pr7cx",
                 "container": "shop",
                 "previous": true,
                 "line_count": 1,
                 "lines": [
-                  "2026-12-27 23:32:44,999 CRITICAL FATAL missing required config DATABASE_URL"
+                  "2026-12-28 00:34:05,043 CRITICAL FATAL missing required config DATABASE_URL"
                 ]
               }
             }
@@ -166,7 +74,7 @@
     "text": null,
     "tool_calls": [
       {
-        "id": "call_2874511148394842992",
+        "id": "call_13333016430961866980",
         "name": "get_rollout_history",
         "args": {
           "namespace": "demo",
@@ -175,44 +83,44 @@
       }
     ],
     "model": "gemini-3.5-flash-lite",
-    "tokens_in": 3740,
+    "tokens_in": 3278,
     "tokens_out": 25,
-    "tokens_thinking": 189,
-    "latency_ms": 968,
+    "tokens_thinking": 130,
+    "latency_ms": 3536,
     "raw": {
       "parts": [
         {
           "function_call": {
-            "id": "call_2874511148394842992",
+            "id": "call_13333016430961866980",
             "args": {
               "namespace": "demo",
               "deployment": "orders"
             },
             "name": "get_rollout_history"
           },
-          "thought_signature": "EpQFCpEFAVjVB3v8_-9EpoNayOW137NTWg1BZnMxwCC-efuoWoLDKMuaC5roYBzw1YjlJ_sHsOl8KIdl3_hYZUgJPhNsVy_XqCQzwD7B06oNB1jhccilflaxGPost46cS5HiQGfLCM9wpAaby5fXpQPBWlPyVGbs2rC7gN1wnpY8FqNEOrMmyehO19roDrhPkJdtc3gxyqzZu3D9IJl02fRyd2_9Fnbb_-qcwy4Cr1--IpqCooA6Bfw2HpNSF2kc9VIk9SKMyRyogmlbgz2NWZYadQZyxn6orEYOoz4PcU5CBST9biwnrzRyi3MHXXyRKDUbQl5GXiZWcMNokhcL7ekBqKJrpGHfUfqGIRDVqAjjz6TnMYVyXElmL8ZpZWYypYcet9VV_byianCAHJR4E48Lwjo1h94aSGwyGXgC7r2zSMbiXipgpY4zZvWvhhBmk8i8UrSWlacTSb3WWhei4kgILwfzpT7FJtpgMWN___0OSNqSkjbc130c1TLpuwGot8UGHh_ldF_SPCvxgcNGd0i0WJizDupPBMLJiI0ht6veW616Vsj0RknVffMKb6JBRQYikDJK23R6CFvzMTv3YP2Q3Jn-KgqAceJzLe4Z97EI497vcWlJNn9iIGiwDTez8OExguRCiMw19WuDuc-AmXyTqn__kT2SLOVr6ibmucU81qFXHqIwPluM9LnA5v7Z0IZTzrL8RiJUGuznlvvwIZdEx3uuJR_RqzGrnAkkQi95fC6riXkkTBYmKHMSQXsEGG2jpZvZSLS741wpxfL8BLosZzmkSg6K-5E5CPBAHxWmGruvdKn0NgeE5jQLp0SZqsYtOWO0JRPxmhgSRcsGWgZCZuQjnwHEAwVMamKMTN790D-2MlBn"
+          "thought_signature": "EvwDCvkDAVjVB3sZVJhx3Imh5A9Ct_LZay8Md3YU7bXcQrXYjqp2-s_qXLsdJIwf7HGwsG5vtK2cY8wP-AZ0Iik8xllrjhfzg8UwnqvZKqD6BGBhnWLktW54IH48NkubaPVoy1wZMrOetW44AdmFEDvZgdbWKXAc3R0BO2Sq5cIuIi9WzDvnUVUrG5BHi5UQkRcudC8hUzq5rfJO3ySinNEftC1AmXRssa1nAvKe8aGJdpUY_U4A_I2b1MRF3qvRroEpETHnXhT8na-hMhfn8jqo4b6sTK9pqIk8Opx2tpxkzbIj-C4n1spEy-JZ3roPV9GnDIif0hNI0OFie2ELLIJc2hs0FCQVg1QfuM6zbaILiMVfveIUOGPbF7xmitsk-HD3mzgznLdCJ-rVYS3jl4SRZwX3TOlWkMfKMs-0kk41TIhgMPm4W_BJnxtDYaMUl2wE670cEgTUOnx3sajzIiOqvnCB1K7-T-loeH-F9qRxVtu-yG2JPIBvzWLY1Qvtmm8Ksiy5MSyFdVgV7JSSsEXE2ZYGC46HMVzUzn-UbGZpOtK4ClBLtg2-Wntqaa8a1wQOdADS367TFHMdMUXcA2rDL2OQdr4xdl9bfwkJMq1oTGgGKx33yjQsNN-jCg8MQ23K9koUNQJIBhekXwQaXWJyPMHNl5dqC8qNNJ3alQ=="
         }
       ],
       "role": "model"
     }
   },
-  "f9b75ce115b1c603722466f3d5767b6daecb4d05e9d2b4268c7c77898d9a481a": {
+  "5a5a14cc7215cbe1b2e554fe68d9a048bdf18b9e70bf5ae3ac7f9bd4751e1138": {
     "answers": {
       "parts": [
         {
           "function_response": {
-            "id": "call_2874511148394842992",
+            "id": "call_13333016430961866980",
             "name": "get_rollout_history",
             "response": {
               "result": {
                 "ok": true,
                 "deployment": "orders",
-                "current_revision": 28,
+                "current_revision": 41,
                 "revisions": [
                   {
-                    "revision": 28,
+                    "revision": 41,
                     "created": "2026-12-27T21:02:36Z",
-                    "age": "2h31m",
+                    "age": "3h32m",
                     "images": [
                       "ghcr.io/kdt523/opspilot-demo-shop:v1"
                     ],
@@ -243,9 +151,9 @@
                     }
                   },
                   {
-                    "revision": 27,
+                    "revision": 40,
                     "created": "2026-12-27T20:54:47Z",
-                    "age": "2h38m",
+                    "age": "3h40m",
                     "images": [
                       "ghcr.io/kdt523/opspilot-demo-shop:v1"
                     ],
@@ -274,11 +182,11 @@
                     }
                   },
                   {
-                    "revision": 24,
-                    "created": "2026-12-27T22:02:10Z",
-                    "age": "1h31m",
+                    "revision": 39,
+                    "created": "2026-12-27T20:56:43Z",
+                    "age": "3h38m",
                     "images": [
-                      "ghcr.io/kdt523/opspilot-demo-shop:v2-bug"
+                      "ghcr.io/kdt523/opspilot-demo-shop:does-not-exist"
                     ],
                     "env_names_added": [],
                     "env_names_removed": [],
@@ -305,11 +213,11 @@
                     }
                   },
                   {
-                    "revision": 22,
-                    "created": "2026-12-27T20:56:43Z",
-                    "age": "2h36m",
+                    "revision": 35,
+                    "created": "2026-12-27T22:02:10Z",
+                    "age": "2h33m",
                     "images": [
-                      "ghcr.io/kdt523/opspilot-demo-shop:does-not-exist"
+                      "ghcr.io/kdt523/opspilot-demo-shop:v2-bug"
                     ],
                     "env_names_added": [
                       "DATABASE_URL"
@@ -340,9 +248,9 @@
                     }
                   },
                   {
-                    "revision": 18,
+                    "revision": 33,
                     "created": "2026-12-27T22:19:44Z",
-                    "age": "1h13m",
+                    "age": "2h15m",
                     "images": [
                       "ghcr.io/kdt523/opspilot-demo-shop:v1"
                     ],
@@ -381,61 +289,61 @@
     "text": null,
     "tool_calls": [
       {
-        "id": "call_9002009357915066840",
+        "id": "call_17927860813964298117",
         "name": "submit_diagnosis",
         "args": {
-          "root_cause": "Revision 28 removed the required DATABASE_URL environment variable, causing the application to fail at startup with a fatal configuration error.",
-          "confidence": 1,
+          "root_cause": "Revision 41 removed the required environment variable DATABASE_URL, causing the application to fail at startup.",
           "evidence": [
-            "2026-12-27 23:32:44,999 CRITICAL FATAL missing required config DATABASE_URL",
-            "rev 28 at 2026-12-27T21:02:36Z: images=ghcr.io/kdt523/opspilot-demo-shop:v1; changed=env removed DATABASE_URL"
+            "2026-12-28 00:34:05,043 CRITICAL FATAL missing required config DATABASE_URL",
+            "rev 41 at 2026-12-27T21:02:36Z (3h32m ago): images=ghcr.io/kdt523/opspilot-demo-shop:v1; changed=env removed DATABASE_URL"
           ],
-          "category": "crashloop_config",
           "proposed_actions": [
             {
               "deployment": "orders",
-              "namespace": "demo",
-              "rationale": "Roll back to revision 27 which contains the required DATABASE_URL environment variable.",
-              "to_revision": 27,
-              "tool": "rollout_undo"
+              "tool": "rollout_undo",
+              "to_revision": 40,
+              "rationale": "Rollback to revision 40 which has the required DATABASE_URL configuration.",
+              "namespace": "demo"
             }
           ],
-          "summary": "The orders deployment is crashing due to a missing DATABASE_URL environment variable introduced in revision 28. Rolling back to revision 27 resolves the issue."
+          "category": "crashloop_config",
+          "confidence": 1,
+          "summary": "The orders deployment is in CrashLoopBackOff because revision 41 removed the required DATABASE_URL environment variable. Rolling back to revision 40 will restore the configuration."
         }
       }
     ],
     "model": "gemini-3.5-flash-lite",
-    "tokens_in": 4952,
-    "tokens_out": 248,
-    "tokens_thinking": 81,
-    "latency_ms": 4073,
+    "tokens_in": 4431,
+    "tokens_out": 252,
+    "tokens_thinking": 335,
+    "latency_ms": 3735,
     "raw": {
       "parts": [
         {
           "function_call": {
-            "id": "call_9002009357915066840",
+            "id": "call_17927860813964298117",
             "args": {
-              "root_cause": "Revision 28 removed the required DATABASE_URL environment variable, causing the application to fail at startup with a fatal configuration error.",
-              "confidence": 1,
+              "root_cause": "Revision 41 removed the required environment variable DATABASE_URL, causing the application to fail at startup.",
               "evidence": [
-                "2026-12-27 23:32:44,999 CRITICAL FATAL missing required config DATABASE_URL",
-                "rev 28 at 2026-12-27T21:02:36Z: images=ghcr.io/kdt523/opspilot-demo-shop:v1; changed=env removed DATABASE_URL"
+                "2026-12-28 00:34:05,043 CRITICAL FATAL missing required config DATABASE_URL",
+                "rev 41 at 2026-12-27T21:02:36Z (3h32m ago): images=ghcr.io/kdt523/opspilot-demo-shop:v1; changed=env removed DATABASE_URL"
               ],
-              "category": "crashloop_config",
               "proposed_actions": [
                 {
                   "deployment": "orders",
-                  "namespace": "demo",
-                  "rationale": "Roll back to revision 27 which contains the required DATABASE_URL environment variable.",
-                  "to_revision": 27,
-                  "tool": "rollout_undo"
+                  "tool": "rollout_undo",
+                  "to_revision": 40,
+                  "rationale": "Rollback to revision 40 which has the required DATABASE_URL configuration.",
+                  "namespace": "demo"
                 }
               ],
-              "summary": "The orders deployment is crashing due to a missing DATABASE_URL environment variable introduced in revision 28. Rolling back to revision 27 resolves the issue."
+              "category": "crashloop_config",
+              "confidence": 1,
+              "summary": "The orders deployment is in CrashLoopBackOff because revision 41 removed the required DATABASE_URL environment variable. Rolling back to revision 40 will restore the configuration."
             },
             "name": "submit_diagnosis"
           },
-          "thought_signature": "EskDCsYDAVjVB3vnnFDW-VhA_O5qkQdFhuKbLTqErmv7ccJMiGmarAJFZWF-sdt8KYic97jeSabWASS4A2FKrTFU0OdXTM-0NsMytBCAv6oVAPUtw_DD05icUissXC-8G5mMNgn8pkLcBXigeoCuMZ2XIu3a5DhIi7q2MAiG0bWu9PDL7IV11r0sS40yLi1_vszjdqhYkXRh39jol_2VxDB-Gue81oAp8Y9geTtvNw2b2IplwJ6fnT03Zaq7eSh6tI5Obe7tKNhNfZEyZuqpyL7bAMUu3j2k5I7qZxUqMBgPwOIfxzGRj3XTW-jJcKpi5P6hQVcADaxGNuHTT0mGc__pMUXXiU8WxmqfW20axsk1sN1D8fNxY27NmzATBr_6I4Mr_4ldH7trNhvioqZkK3EoSK5p_DJ0JkYkaaLJ_qqDgnCT3AE0nVSaeRPu7P8GuXupNoy9wbseGKZIBYCSAqPdolr9XA-JXFxgPl_NntvuRTVnMU-LeLALGchDuZFbgXKvFcMCXCn4HdDKr-GcNw7j1bideMpszngErMlQHEw1jNQuketu639g320Y_oQwFulcM45KUy9x33ZSBDR_UaenSXoQHD-yb5_u-g=="
+          "thought_signature": "EsEJCr4JAVjVB3sPCpN5SicRzq3RqvnBKbZOytBdwu5jmCwLN_fdI5tdS9E6aZ2sRnX-v1iVpx_wWFTbE-CM70pNTBYsIEBlR9V8FtIVVQORNquUU63w7myboS-VK-4KvJAWUc6YfcFoCNC6i757ZU9dzIAocOm4gqW7atR9UwpuNOq28ffIc9gn8AwOeu-b8v8xGadelKLCLz3_V6g79jgsv1Q_leaZuXH7o6HUmfLOjICPJX7G4YvSyIPmWGFXJrtHh6M-N--ZLE7KuIZegPulBPyqpPiCswi9avaBcGX9WkYZLXT8Rx_l_OcK6cXmc7UIhBPS45WqsTTI3vLuuCjED3zC8ZoifsQyRqwXlD11g1C8IoaVlLmpio3AxO-RQ9KxqFBDZ7Dau0uIvn5LihPdljgeXDdF8JmIPyli-KelG-W4JUwmIM_0NdtE1XDdTe73tfIQHkbbBhh7mKEYl19fMd7AsgZMGc4qGX4VjgWqyR_IRLCuk54mXfU2wiWiLyTdhPuP5ASMMz1lbasQDb5dVihaBo80tVRvyFTzysw7JU8467GyPfnynBeamT-APkkbeljSLdAuj87JFXaO8fqB3cLY1sJ7MxeH0FujTjyDm1AKk58qt0lwNV9xBpDV7QI9zK5_vtvWfT_Ub0M79UZygU2rKkBl-fO9bSULoXmQ02fl2zZPuAMfT-sY4tKGwZz1R1LlzkfEGCsc-9Gl4cxY_Mf-FdsD4FBUV058HedeUag86lBPp59f3M2WxhQcn5tXSeqS_kjJpUztHINla0XZu1_qKhEcwp2jbzrcXwSUMlprwxulXrnhpALBk4hzvBhSOe-GXYTuu2BP_s2DO4Kr79j_3gUGtZRKSI_6omN5i2cEdUJXiKB_OWGXqrBcqLlYKg6X0x4w2F5lZ1mrGan9Q4YXmGgAA4Y5qP6k-VWe2QHTrDqRzp7BNhuXHYryTEE8Yxt5nMU4hJa5s_rZ8uFKgCEqc_FptCBdlbu2gpYsgYfeoTs5FwIN0_n_S4H8vTLsMhZbc4YY8rQwC5tBdfTu4yBzG0avkyuDR9k9EbMYzAziMsdZCz3-23eBGKXCAkWa7HFcyAOYTtw90JWpYgmDtJk5aXjDjtNedEcR1x8gxVU2ihe0v03Z-PPKvLCT8svVqHvCJ98IcIpG_eIwq-5hpnMePaBgMQnxgiWBv7abWz2DCQ0ZoH8RUBza4cDSfuW8OXWwTSF3zNcRBI72zUz1ZRlvYDe_4eoi3LapfRFaaFVw9iqwWIP-bk74AhQUhHOI2dvd9JXyuqw9G9SXjcuU_x51OHYXVM7fsglDBU4cnOYeadaqDr7pjdmVWkh1IlQMF43dMc7c6B038LKWylg81MSbIMBVcv6ORVvbdYsASbq9hum2KQTZ3tlcdjBDOAYINuTBHjs_KA2nuJadd3jID0r3i5lbhnwvhpft9_eBES6lBX05kw_usy19PQf7ImAuWvP99eEyPyhJAxRj0JhhvIzE0MKlUWlOb1hMOhwMO6tUU5tpTV5JxD-_j7P5Z30YTnR0wHU1fUIADzWFi6od6MbNZRCg0XFdgUefh_IATXIopFpWOjV1_wMH-zT_jlM7aI_h7j5_JUDPyPL01n6WQRA="
         }
       ],
       "role": "model"
