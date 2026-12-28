@@ -30,7 +30,7 @@ from app.llm.base import (
     ToolSpec,
     TransientLLMError,
 )
-from app.llm.ratelimit import RateLimiter
+from app.llm.ratelimit import WINDOW_S, RateLimiter
 from app.logging import get_logger
 
 log = get_logger(__name__)
@@ -89,8 +89,30 @@ class FailoverLLM:
     async def generate(
         self, *, system: str, history: list[Any], tools: Sequence[ToolSpec]
     ) -> LLMTurn:
-        """One turn from the first model that answers. Raises DailyCapReached or LLMUnavailable."""
+        """One turn from the first model that answers. Raises DailyCapReached or LLMUnavailable.
+
+        If none does, but one is only out of requests for this minute, waits once and tries again.
+        """
         failed: list[FailedAttempt] = []
+        turn, delay = await self._try_all(failed, system, history, tools)
+        if turn is None and delay is not None and delay <= WINDOW_S:
+            log.warning("llm_waiting", seconds=round(delay, 1))
+            await self._sleep(delay)
+            turn, _ = await self._try_all(failed, system, history, tools)
+        if turn is None:
+            raise LLMUnavailable(failed[-1].error if failed else "no models configured", failed)
+        turn.failed_attempts = failed
+        return turn
+
+    async def _try_all(
+        self,
+        failed: list[FailedAttempt],
+        system: str,
+        history: list[Any],
+        tools: Sequence[ToolSpec],
+    ) -> tuple[LLMTurn | None, float | None]:
+        """A turn, or else the seconds until the first rate limited model may be asked again."""
+        delay: float | None = None
         for i, client in enumerate(self._models):
             if i > 0:
                 metrics.llm_failover_total.labels(self._models[i - 1].model, client.model).inc()
@@ -110,11 +132,13 @@ class FailoverLLM:
                         turn = await self._attempt(client, failed, system, history, tools)
             except DailyCapReached:
                 raise
+            except RateLimitedError as exc:
+                delay = exc.retry_after if delay is None else delay
+                continue
             except LLMError:
                 continue
-            turn.failed_attempts = failed
-            return turn
-        raise LLMUnavailable(failed[-1].error if failed else "no models configured", failed)
+            return turn, None
+        return None, delay
 
     async def _attempt(
         self,

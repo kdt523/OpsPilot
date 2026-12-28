@@ -100,7 +100,7 @@ exactly this trail.
 | Worker dies while executing | The action is not repeated. The incident is escalated. |
 | Redis restarts after an approval | The decision is in Postgres; housekeeping queues it again. |
 | Postgres or Redis is down | The webhook answers 503 and Alertmanager retries. |
-| Primary model is rate-limited or down | A circuit breaker switches to the fallback model. |
+| Primary model is rate-limited or down | A circuit breaker switches to the fallback model. If that one refuses too, OpsPilot waits once, for 60 s at most, then hands over to a human. |
 | Daily LLM budget is used up | Incidents are escalated instead of waiting. |
 | Two alerts for one fault | For five minutes after a restart or rollback, other incidents on that deployment only check whether it worked. An action also names the revision it was meant for and does nothing on another one. |
 | A rollback to the version that was just repaired | Refused. A revision whose rollback resolved an incident is never a target again. |

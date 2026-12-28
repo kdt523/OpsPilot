@@ -8,6 +8,9 @@ import pytest
 from app.redact import REDACTED, redact, redact_obj
 from app.tools.registry import shape
 
+# CPU seconds. Normal is 1 to 3; a pattern that backtracks takes minutes on these inputs.
+SLOW_S = 10
+
 JWT = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.abc-DEF_123"
 
 
@@ -106,13 +109,13 @@ def test_shape_handles_one_huge_item_and_small_results() -> None:
 def test_hostile_input_is_fast(unit: str) -> None:
     """A pod controls its own logs, so no input may freeze the worker's event loop."""
     text = unit * (100_000 // len(unit))
-    start = time.perf_counter()
+    start = time.process_time()
     redact(text)
-    assert time.perf_counter() - start < 2
+    assert time.process_time() - start < SLOW_S
 
 
 def test_shape_is_fast_and_within_the_limit() -> None:
-    start = time.perf_counter()
+    start = time.process_time()
     out = shape({"ok": True, "lines": ["y" * 5_000 for _ in range(300)], "events": [1, 2]})
-    assert time.perf_counter() - start < 2
+    assert time.process_time() - start < SLOW_S
     assert len(json.dumps(out)) <= 6000 and out["lines"] and out["events"] == [1, 2]

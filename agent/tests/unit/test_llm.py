@@ -107,6 +107,26 @@ async def test_retries_then_fails_over_and_opens_the_breaker() -> None:
     assert len(primary.requests) == 6
 
 
+async def test_waits_once_when_every_model_is_out_of_requests_for_this_minute() -> None:
+    """Seen live: two incidents at the same second used up the minute, and both were escalated."""
+    clock, redis = FakeClock(), FakeRedis()
+    primary = FakeLLM(RateLimitedError("429", retry_after=40), turn())
+    fallback = FakeLLM(RateLimitedError("daily quota", retry_after=12))
+    answer = await failover(primary, fallback, clock, redis).generate(**ASK)
+    assert clock.slept == [40]  # the delay of the preferred model
+    assert len(primary.requests) == 2 and len(fallback.requests) == 1
+    assert len(answer.failed_attempts) == 2
+
+
+@pytest.mark.parametrize("delay", [None, 3600])
+async def test_does_not_wait_for_long_or_unknown_delays(delay: float | None) -> None:
+    clock, redis = FakeClock(), FakeRedis()
+    limited = [FakeLLM(TransientLLMError("x")), FakeLLM(RateLimitedError("429", delay))]
+    with pytest.raises(LLMUnavailable):
+        await failover(*limited, clock, redis).generate(**ASK)
+    assert all(s <= 9 for s in clock.slept)  # only the short pauses between attempts
+
+
 async def test_both_models_down() -> None:
     clock, redis = FakeClock(), FakeRedis()
     llm = failover(FakeLLM(RateLimitedError("429")), FakeLLM(TransientLLMError("x")), clock, redis)
