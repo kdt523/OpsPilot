@@ -77,10 +77,12 @@ not on faults it has never seen.
 
 The three misses:
 
-- `redis-down` 1 and `wrong-service-name` 3 ended with `llm_unavailable`: the primary model had no requests
-  left for that minute, and the daily quota of the fallback was used up. OpsPilot handed them to a human.
+- `redis-down` 1 ended with `llm_unavailable`: two incidents at the same second used up the 12 requests per
+  minute that OpsPilot was configured for, and the daily quota of the fallback was gone.
+- `wrong-service-name` 3 ended with `llm_unavailable` too: the free tier allows 500 requests a day for this
+  model, and this run and the earlier ones had used them. No retry helps against that.
 - `wrong-service-name` 1 was explained and repaired correctly but labelled `bad_deploy`.
 
 Changed afterwards, so **not** in these numbers: when every model refuses and the preferred one is only out
-of requests for the minute, OpsPilot now waits once (60 s at most) and tries again. The prompt, the tools
-and the policy are the same as in the run.
+of requests for the minute, OpsPilot now waits once (60 s at most) and tries again. That addresses the
+first miss, not the second. The prompt, the tools and the policy are the same as in the run.
