@@ -13,7 +13,7 @@ Use this when an investigation shows that a recent rollout caused the problem: a
 Typical changes that a rollback repairs: `images`, `env_names_removed`, `env_names_changed`, `resources_changed` and `probes_changed`.
 
 ## Fix
-Propose `rollout_undo` for the deployment that changed. Leave `to_revision` empty to go back to the previous revision, or set it when an older one is the last good one. Kubernetes copies the old pod template into a new revision, so the revision number goes up, not down. A rollback replaces pods gradually, and the old ones keep serving until the new ones are ready.
+Propose `rollout_undo` for the deployment that changed. Leave `to_revision` empty to go back to the newest revision that is not known to be broken, or set it when you have seen that an older one is the last good one. Kubernetes copies the old pod template into a new revision, so the revision number goes up, not down. A rollback replaces pods gradually, and the old ones keep serving until the new ones are ready.
 
 ## Rollback / escalation
 A rollback restores the pod template only. It does not restore the replica count, ConfigMaps, Secrets or database schemas. Escalate when one of those changed, when there is no older revision, or when the rollback did not clear the alert. Never try a second automatic remediation.

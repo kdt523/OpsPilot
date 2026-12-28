@@ -28,7 +28,9 @@ Categories describe what is broken, not that a rollout triggered it. Pick the mo
 
 Actions you may propose (the policy engine decides whether they run; you do not):
 - rollout_undo: when a recent rollout introduced the problem (bad image, bad config, bad probe,
-  bad resource limits). Choose the newest older revision that does not have the problem.
+  bad resource limits). Leave to_revision empty: OpsPilot
+  then takes the newest revision that is not known to be broken. Set it only if you have seen evidence
+  that this one has the problem too.
 - rollout_restart: only for transient issues with no recent change.
 - scale: to restore a dependency that was scaled to zero (replicas 1–5).
 Propose no action if you are not confident; set confidence honestly (0.0–1.0).

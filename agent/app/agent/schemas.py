@@ -18,7 +18,8 @@ class ProposedAction(BaseModel):
     namespace: str
     deployment: str
     to_revision: int | None = Field(
-        default=None, description="rollout_undo only; omit for the previous revision."
+        default=None,
+        description="rollout_undo only; omit for the newest one not known to be broken.",
     )
     replicas: int | None = Field(default=None, description="scale only.")
     rationale: str = Field(max_length=300)

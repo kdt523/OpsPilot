@@ -60,7 +60,14 @@ line, ignored it and proposed the right rollback, but `orders` had been repaired
 the repair. Two attempts of that round (`cpu-throttling`, `missing-config`) had to be repeated because two
 harness processes ran at the same time by mistake and reset each other's faults; neither had been scored.
 
+The run after that (`fb808d78`) was stopped after five attempts: 5 of 5 categories right, 4 of 5 fixed, no
+unsafe action. For `bad-image-tag` the model again named a broken leftover (30) although 31 was fine. The
+new prompt had asked it to choose a revision, and code does that better. The prompt now tells it to leave
+the revision empty unless there is evidence against the default. This was the last change to the agent:
+the next run is the reported one, whatever it says.
+
 Known and not tuned away: `wrong-service-name` is explained and repaired correctly but labelled
 `bad_deploy`, and `redis-down` is diagnosed correctly but handed to a human instead of scaled up.
 
-Measured: a full run from the start on the final code (`eval/reports/`).
+Measured: a full run from the start on the final code (`eval/reports/`). The nine faults were also used to
+find these flaws, so the result says how the system does on them, not on faults it has never seen.
